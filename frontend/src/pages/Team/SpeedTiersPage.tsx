@@ -13,6 +13,7 @@ import { getMegaForme, getItemSpeedMultiplier } from "../../utils/megaStones";
 import speedTiersMA from "../../data/speedTiers-regM-A.json";
 import speedTiersMB from "../../data/speedTiers-regM-B.json";
 import speedTiersMC from "../../data/speedTiers-regM-C.json";
+import speedTiersMD from "../../data/speedTiers-regM-D.json";
 
 interface SpeedTierRow {
   pokemon: string;
@@ -35,6 +36,7 @@ const REGULATIONS: Record<string, RegulationData> = {
   "M-A": speedTiersMA as RegulationData,
   "M-B": speedTiersMB as RegulationData,
   "M-C": speedTiersMC as RegulationData,
+  "M-D": speedTiersMD as RegulationData,
 };
 
 const REGULATION_KEYS = Object.keys(REGULATIONS);
