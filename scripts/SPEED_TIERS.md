@@ -9,6 +9,7 @@ One file per regulation under `frontend/src/data/`:
 - `speedTiers-regM-A.json`
 - `speedTiers-regM-B.json`
 - `speedTiers-regM-C.json`
+- `speedTiers-regM-D.json`
 - (future regulations follow the same `speedTiers-reg{X}.json` pattern)
 
 Each file:
