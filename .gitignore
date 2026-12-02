@@ -35,6 +35,7 @@ Thumbs.db
 
 screenshots/
 
+reports/ 
 # Claude Code runtime + per-user state (keep .claude/agents/ tracked)
 .claude/settings.local.json
 .claude/scheduled_tasks.json

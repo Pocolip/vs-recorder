@@ -35,13 +35,13 @@ const OUT_DIR = resolve(ROOT, "frontend/src/data");
 // Champions-era regulations (M-A and onward) display Stat Points instead of
 // EVs in the UI. 32 SPs ≡ 252 EVs (formula: sps*8-4), 0 SPs ≡ 0 EVs, so the
 // computed speed stat is identical — only the labels change.
-const CHAMPIONS_REGULATIONS = new Set(["M-A", "M-B", "M-C"]);
+const CHAMPIONS_REGULATIONS = new Set(["M-A", "M-B", "M-C", "M-D"]);
 
 // "-Mega-Z" formes (Absol-Mega-Z, Garchomp-Mega-Z, Lucario-Mega-Z) became legal
-// in Regulation M-C. Earlier regulations must keep excluding them even though
-// @smogon/calc has listed them in its Gen 9 dex all along, so the filter is
-// scoped per regulation rather than applied globally.
-const Z_MEGA_REGULATIONS = new Set(["M-C"]);
+// in Regulation M-C and stay legal after it. Earlier regulations must keep
+// excluding them even though @smogon/calc has listed them in its Gen 9 dex all
+// along, so the filter is scoped per regulation rather than applied globally.
+const Z_MEGA_REGULATIONS = new Set(["M-C", "M-D"]);
 
 // Look up the base speed of a species. Returns null if unknown.
 function lookupBaseSpeed(species) {
