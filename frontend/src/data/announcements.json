@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-07-disable-sims",
+    "date": "2026-12-07",
+    "title": "Simulations are disabled for now",
+    "message": "Global quota for simulation jobs has been set to 0, but you should still be able to see existing reports. We'll be working on beefing up the M-D engine in the meanwhile and reworking some of the backend to save on compute spend (simulations basically tripled hosting costs)."
+  },
+  {
     "id": "2026-12-02-reg-m-d",
     "date": "2026-12-02",
     "title": "Regulation M-D Is Here",
