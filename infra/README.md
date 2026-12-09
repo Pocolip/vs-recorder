@@ -201,14 +201,23 @@ EOF
 ### Matchup engine jobs (optional)
 
 The "Simulated" analytics send jobs to the matchup engine, whose own Terraform stack
-creates the queue and the GPU worker. It also grants this instance's role
-`ec2:StartInstances` on the worker, so nothing here changes for that. Jobs are off
-unless the prod `.env` turns them on. Beta never gets these settings: it would share
-the queue, and each job starts a GPU.
+creates the GPU worker. It also grants this instance's role `ec2:StartInstances` on the
+worker, so nothing here changes for that. Jobs are off unless the prod `.env` turns them
+on. Beta never gets these settings: each job starts a GPU.
+
+The job queue runs on this server, as the `engine-queue` service (Valkey) in
+`docker-compose.prod.yml`. It holds only work in flight; finished results are in
+Postgres. The prod backend reaches it on a compose network that beta isn't on. The
+engine's worker reaches it on the instance's private IP, through the `ec2.tf` rule that
+lets in port 6379 from the worker's security group only
+(`engine_worker_security_group_name`, so the engine stack has to exist before an apply
+here; set it to `""` to drop the rule). The queue is never published on the public IP.
 
 ```bash
+REDIS_PASSWORD=<the queue's password; the engine's queue URL secret carries the same one>
+REDIS_BIND_IP=<the instance's private IP>
 ENGINE_JOBS_ENABLED=true
-REDIS_URL=<the value of the engine stack's queue_url_secret_arn secret>
+REDIS_URL=redis://:<REDIS_PASSWORD>@engine-queue:6379/0
 ENGINE_WORKER_INSTANCE_IDS=<the engine stack's worker_instance_ids output, comma-separated>
 ENGINE_ALLOWED_USERS=<comma-separated usernames allowed to run jobs, or * for everyone>
 ENGINE_DAILY_CAP=3                # Simulated analytics runs per user per UTC day
@@ -218,6 +227,13 @@ ENGINE_GLOBAL_PLAN_DAILY_CAP=0    # plans per day across everyone (0: no limit)
 ```
 
 **Opening simulations to everyone:** set `ENGINE_ALLOWED_USERS=*`. Any signed-in user can then run jobs on teams they own. Set both global caps first: the per-user caps alone don't bound a day's GPU spend, and the engine stack's AWS budget only alerts. The global count isn't locked across users, so simultaneous submits can overshoot it by a job or two. To go back, restore the list of usernames. Each change takes effect when the backend is recreated (`docker-compose -f docker-compose.prod.yml up -d backend`). A new setting only reaches the container once the server's copy of `docker-compose.prod.yml` passes it, so copy that file over after pulling a change to it.
+
+Start the queue, or restart it after changing its password, with
+`docker-compose -f docker-compose.prod.yml up -d engine-queue`, then recreate the
+backend. Without `REDIS_PASSWORD` it refuses to start rather than run without auth. Its
+data (an append-only file) is in the `engine_queue_data` volume, so queued jobs survive
+a restart. To look inside:
+`docker exec -it vsrecorder-engine-queue sh -c 'valkey-cli -a "$REDIS_PASSWORD"'`.
 
 The backend reaches AWS with the instance role through IMDSv2. A container on Docker's
 bridge network needs a hop limit of 2 for that, which `metadata_options` in `ec2.tf`

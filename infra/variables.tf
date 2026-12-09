@@ -61,6 +61,12 @@ variable "allowed_ssh_cidr" {
   default     = "0.0.0.0/0" # Restrict this to your IP in production
 }
 
+variable "engine_worker_security_group_name" {
+  description = "Security group of the matchup engine's worker, let in to the job queue on port 6379. Empty: no rule"
+  type        = string
+  default     = "vsr-engine-worker"
+}
+
 # RDS Configuration
 variable "db_instance_class" {
   description = "RDS instance class"
