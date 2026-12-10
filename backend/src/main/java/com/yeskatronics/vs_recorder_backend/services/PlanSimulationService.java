@@ -149,7 +149,7 @@ public class PlanSimulationService {
                         "Your team's paste changed while submitting. Please try again.");
             }
             Map<Long, GamePlanTeam> entries = entriesById(teamId);
-            String currentModel = currentModel();
+            String currentModel = simulationService.currentModel(submission.regulation());
             SimulationService.RunsLeft runs = simulationService.runsLeft(userId, Kind.PLAN);
             long left = runs.left();
 
@@ -168,7 +168,7 @@ public class PlanSimulationService {
                             "This team is already being simulated."));
                     continue;
                 }
-                if (!force && isUpToDate(id, ours.sha256(), opponent.sha256(), currentModel)) {
+                if (!force && isUpToDate(id, submission.regulation(), ours.sha256(), opponent.sha256(), currentModel)) {
                     outcomes.put(id, refused(id, SimulationConflictException.UNCHANGED,
                             "Neither team has changed since this plan."));
                     continue;
@@ -189,6 +189,7 @@ public class PlanSimulationService {
                 job.setPasteSha256(ours.sha256());
                 job.setOpponentPaste(entry.getPokepaste());
                 job.setOpponentPasteSha256(opponent.sha256());
+                job.setRegulation(submission.regulation());
                 job.setPasteNotes(joinNotes(ours.notes(), opponent.notes()));
                 job.setStatus(Status.QUEUED);
                 job.setLastChangedAt(Instant.now());
@@ -264,9 +265,11 @@ public class PlanSimulationService {
         return !trimmed.regionMatches(true, 0, "http", 0, 4) && trimmed.contains("\n");
     }
 
-    /** The entry's latest complete plan used these exact pastes, and the model hasn't changed since. */
-    private boolean isUpToDate(Long entryId, String pasteSha256, String opponentSha256, String currentModel) {
+    /** The entry's latest complete plan used this regulation and these exact pastes, and its model is current. */
+    private boolean isUpToDate(Long entryId, String regulation, String pasteSha256, String opponentSha256,
+                               String currentModel) {
         return jobRepository.findFirstByGamePlanTeamIdAndStatusOrderByCreatedAtDesc(entryId, Status.COMPLETE)
+                .filter(latest -> regulation.equals(SimulationService.regulationOf(latest)))
                 .filter(latest -> pasteSha256.equals(latest.getPasteSha256()))
                 .filter(latest -> opponentSha256.equals(latest.getOpponentPasteSha256()))
                 .filter(latest -> !isNewerModel(currentModel, latest))
@@ -343,7 +346,9 @@ public class PlanSimulationService {
                                 entries.stream().map(GamePlanTeam::getId).toList()).stream()
                         .collect(Collectors.groupingBy(job -> job.getGamePlanTeam().getId(),
                                 LinkedHashMap::new, Collectors.toList()));
-        String currentModel = currentModel();
+        Map<String, String> modelByRegulation = new HashMap<>();
+        Function<String, String> currentModel = regulation ->
+                modelByRegulation.computeIfAbsent(regulation, simulationService::currentModel);
         EngineQueueEstimator.Snapshot queue = queueEstimator.snapshot(Instant.now());
 
         boolean canRun = false;
@@ -387,14 +392,15 @@ public class PlanSimulationService {
     }
 
     /**
-     * The plan an entry shows: its latest complete one while it's current (same pastes
-     * and model), otherwise its latest with any result. A re-run that hasn't finished,
-     * or stopped after its picks arrived, never hides a complete plan that still holds.
+     * The plan an entry shows: its latest complete one while it's current (same pastes,
+     * regulation and model), otherwise its latest with any result. A re-run that hasn't
+     * finished, or stopped after its picks arrived, never hides a complete plan that still holds.
      *
      * @param jobs the entry's jobs, newest first
+     * @param currentModel the engine's current model for a regulation
      */
     static Optional<SimulationJob> shownPlanJob(Team team, GamePlanTeam entry, List<SimulationJob> jobs,
-                                                String currentModel) {
+                                                Function<String, String> currentModel) {
         return jobs.stream()
                 .filter(job -> job.getStatus() == Status.COMPLETE && job.getResult() != null)
                 .findFirst()
@@ -420,7 +426,8 @@ public class PlanSimulationService {
                 .build();
     }
 
-    private PlanDTO.PlanInfo toPlanInfo(Team team, GamePlanTeam entry, SimulationJob job, String currentModel) {
+    private PlanDTO.PlanInfo toPlanInfo(Team team, GamePlanTeam entry, SimulationJob job,
+                                       Function<String, String> currentModel) {
         PlanResult result = parse(job);
         PlanDTO.StaleReason staleReason = staleReason(team, entry, job, currentModel);
         PlanResult.Preview preview = result.getPreview();
@@ -448,18 +455,24 @@ public class PlanSimulationService {
     }
 
     /**
-     * A plan is stale when the user's paste, the entry's paste or the engine's model
-     * changed since. The pastes are compared as stored (a URL, or the entry's inline
-     * text), so nothing is fetched.
+     * A plan is stale when the user's paste, the entry's paste, the team's regulation or
+     * the engine's model for the plan's regulation changed since. The pastes are compared
+     * as stored (a URL, or the entry's inline text), so nothing is fetched.
+     *
+     * @param currentModel the engine's current model for a regulation
      */
-    static PlanDTO.StaleReason staleReason(Team team, GamePlanTeam entry, SimulationJob job, String currentModel) {
+    static PlanDTO.StaleReason staleReason(Team team, GamePlanTeam entry, SimulationJob job,
+                                           Function<String, String> currentModel) {
         if (!Objects.equals(team.getPokepaste(), job.getPasteUrl())) {
             return PlanDTO.StaleReason.TEAM;
         }
         if (!Objects.equals(entry.getPokepaste(), job.getOpponentPaste())) {
             return PlanDTO.StaleReason.OPPONENT;
         }
-        if (isNewerModel(currentModel, job)) {
+        if (SimulationService.regulationChanged(team, job)) {
+            return PlanDTO.StaleReason.REGULATION;
+        }
+        if (isNewerModel(currentModel.apply(SimulationService.regulationOf(job)), job)) {
             return PlanDTO.StaleReason.MODEL;
         }
         return null;
@@ -467,13 +480,6 @@ public class PlanSimulationService {
 
     private static boolean isNewerModel(String currentModel, SimulationJob job) {
         return currentModel != null && job.getModel() != null && !currentModel.equals(job.getModel());
-    }
-
-    /** The model of the latest complete job of any kind: what the engine runs now, as far as we know. */
-    private String currentModel() {
-        return jobRepository.findFirstByStatusAndModelIsNotNullOrderByLastChangedAtDesc(Status.COMPLETE)
-                .map(SimulationJob::getModel)
-                .orElse(null);
     }
 
     private PlanResult parse(SimulationJob job) {

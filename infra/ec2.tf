@@ -16,6 +16,14 @@ data "aws_ami" "amazon_linux_2023" {
   }
 }
 
+# The matchup engine's worker, which reaches the job queue on this server. Its group
+# belongs to the engine's own Terraform stack, so this stack needs that one applied first.
+data "aws_security_group" "engine_worker" {
+  count  = var.engine_worker_security_group_name == "" ? 0 : 1
+  name   = var.engine_worker_security_group_name
+  vpc_id = aws_vpc.main.id
+}
+
 # EC2 Security Group
 resource "aws_security_group" "ec2" {
   name        = "${var.project_name}-ec2-sg"
@@ -47,6 +55,20 @@ resource "aws_security_group" "ec2" {
     to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # The engine's job queue (the engine-queue service in docker-compose.prod.yml), from
+  # the engine's worker only. Inline like the rules above: a separate rule resource on
+  # this group would be removed by the next apply here.
+  dynamic "ingress" {
+    for_each = data.aws_security_group.engine_worker
+    content {
+      description     = "Matchup engine queue, from the engine worker"
+      from_port       = 6379
+      to_port         = 6379
+      protocol        = "tcp"
+      security_groups = [ingress.value.id]
+    }
   }
 
   # Allow all outbound traffic

@@ -64,11 +64,25 @@ public interface SimulationJobRepository extends JpaRepository<SimulationJob, UU
 
     Optional<SimulationJob> findFirstByGamePlanTeamIdAndStatusOrderByCreatedAtDesc(Long gamePlanTeamId, Status status);
 
-    /** The latest complete job that names its model: the model the engine runs now, as far as we know. */
-    Optional<SimulationJob> findFirstByStatusAndModelIsNotNullOrderByLastChangedAtDesc(Status status);
+    /**
+     * Models of a regulation's complete jobs, latest first (page with {@code PageRequest.of(0, 1)}):
+     * the model the engine runs for it now, as far as we know. Jobs that don't record their
+     * regulation count as {@code legacy}.
+     */
+    @Query("""
+            select j.model from SimulationJob j
+            where j.status = :status and j.model is not null and coalesce(j.regulation, :legacy) = :regulation
+            order by j.lastChangedAt desc""")
+    List<String> findLatestModels(@Param("status") Status status, @Param("regulation") String regulation,
+                                  @Param("legacy") String legacy, Pageable pageable);
 
-    /** The latest complete job that names its pool: the meta teams the engine plays now, as far as we know. */
-    Optional<SimulationJob> findFirstByStatusAndPoolSnapshotIsNotNullOrderByLastChangedAtDesc(Status status);
+    /** As {@link #findLatestModels}, for pools: the meta teams the engine plays for the regulation now. */
+    @Query("""
+            select j.poolSnapshot from SimulationJob j
+            where j.status = :status and j.poolSnapshot is not null and coalesce(j.regulation, :legacy) = :regulation
+            order by j.lastChangedAt desc""")
+    List<String> findLatestPools(@Param("status") Status status, @Param("regulation") String regulation,
+                                 @Param("legacy") String legacy, Pageable pageable);
 
     // ==================== The queue (wait estimates) ====================
 

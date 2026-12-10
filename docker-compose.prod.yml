@@ -11,6 +11,8 @@
 #   - RESEND_API_KEY: Resend API key for password reset emails
 #   - AWS_ACCOUNT_ID: AWS account ID for ECR
 #   - AWS_REGION: AWS region (e.g., us-east-1)
+#   - REDIS_PASSWORD: the matchup engine queue's password (engine-queue below)
+#   - REDIS_BIND_IP: the host's private IP, where the engine's worker reaches the queue
 
 services:
   # Nginx reverse proxy (SSL handled by Cloudflare)
@@ -40,7 +42,7 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - RESEND_API_KEY=${RESEND_API_KEY}
       # Matchup engine jobs ("Simulated" analytics). Off unless the host's .env turns them on.
-      # Prod only: beta shares the engine's queue and each job starts a GPU, so it never gets these.
+      # Prod only: each job starts a GPU, so beta never gets these (nor the engine network).
       - ENGINE_JOBS_ENABLED=${ENGINE_JOBS_ENABLED:-false}
       - REDIS_URL=${REDIS_URL:-}
       - ENGINE_WORKER_INSTANCE_IDS=${ENGINE_WORKER_INSTANCE_IDS:-}
@@ -55,6 +57,9 @@ services:
       - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=32m -Xss512k
     expose:
       - "8080"
+    networks:
+      - default
+      - engine
     restart: unless-stopped
     deploy:
       resources:
@@ -66,6 +71,44 @@ services:
       timeout: 10s
       retries: 3
       start_period: 60s
+
+  # The matchup engine's job queue (Valkey). The prod backend reaches it as engine-queue on
+  # the engine network (REDIS_URL=redis://:<password>@engine-queue:6379/0); the engine's
+  # worker reaches it on the host's private IP, which the security group opens to the
+  # worker's group only. It holds only work in flight: finished results live in Postgres.
+  # noeviction: a full queue refuses new jobs rather than silently dropping one.
+  engine-queue:
+    image: valkey/valkey:8-alpine
+    container_name: vsrecorder-engine-queue
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    # Refuse to start without a password: an empty requirepass turns auth off. Then hand
+    # off to the image's entrypoint, which drops to the valkey user and owns /data.
+    command:
+      - sh
+      - -c
+      - >-
+        test -n "$$REDIS_PASSWORD" || { echo "REDIS_PASSWORD is not set" >&2; exit 1; };
+        exec docker-entrypoint.sh valkey-server --requirepass "$$REDIS_PASSWORD"
+        --appendonly yes --maxmemory 64mb --maxmemory-policy noeviction
+    # The private IP only, never 0.0.0.0: the host has a public IP. 127.0.0.1 if unset.
+    ports:
+      - "${REDIS_BIND_IP:-127.0.0.1}:6379:6379"
+    volumes:
+      - engine_queue_data:/data
+    networks:
+      - engine
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 96M
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   # Beta Backend API - api.beta.vsrecorder.app
   backend-beta:
@@ -108,3 +151,11 @@ services:
     expose:
       - "80"
     restart: unless-stopped
+
+networks:
+  default:
+  # Only the prod backend and the queue: beta stays off the engine's queue.
+  engine:
+
+volumes:
+  engine_queue_data:

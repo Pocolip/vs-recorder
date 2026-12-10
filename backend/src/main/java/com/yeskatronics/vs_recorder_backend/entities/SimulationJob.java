@@ -152,6 +152,13 @@ public class SimulationJob {
     @Column(columnDefinition = "TEXT")
     private String result;
 
+    /**
+     * The engine's regulation ID the job ran under. Null for jobs from before it was
+     * recorded, which were all M-C ({@code SimulationService.regulationOf}).
+     */
+    @Column(length = 100)
+    private String regulation;
+
     /** The result's {@code provenance.model}, once there's a complete result. */
     @Column(length = 100)
     private String model;
