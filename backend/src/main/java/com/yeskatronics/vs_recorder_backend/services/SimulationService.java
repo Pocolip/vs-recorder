@@ -62,11 +62,15 @@ public class SimulationService {
 
     /** VS Recorder regulation name -> the engine's regulation ID. Only what the engine supports. */
     static final Map<String, String> ENGINE_REGULATIONS = Map.of(
-            "VGC 2026 Regulation M-C", "gen9championsvgc2026regmc"
+            "VGC 2026 Regulation M-C", "gen9championsvgc2026regmc",
+            "VGC 2026 Regulation M-D", "gen9championsvgc2026regmd"
     );
 
+    /** The regulation of jobs from before it was recorded: M-C was the only one. */
+    static final String LEGACY_REGULATION = "gen9championsvgc2026regmc";
+
     static final String GENERIC_FAILURE = "The simulation failed on our side. Please try again later.";
-    static final String UNSUPPORTED_REGULATION = "Simulations only support VGC 2026 Regulation M-C for now.";
+    static final String UNSUPPORTED_REGULATION = "Simulations only support VGC 2026 Regulations M-C and M-D for now.";
 
     static final String ERROR_INVALID_TEAM = "invalid_team";
     static final String ERROR_INVALID_OPPONENT = "invalid_opponent";
@@ -151,8 +155,9 @@ public class SimulationService {
                         "A simulation for this team is already running.");
             }
             if (!force) {
-                EngineVersion current = currentVersion();
+                EngineVersion current = currentVersion(submission.regulation());
                 jobRepository.findFirstByTeamIdAndKindAndStatusOrderByCreatedAtDesc(teamId, Kind.SIMULATE, Status.COMPLETE)
+                        .filter(latest -> submission.regulation().equals(regulationOf(latest)))
                         .filter(latest -> pasteSha256.equals(latest.getPasteSha256()))
                         .filter(latest -> latest.getDepth().covers(depth))
                         // A newer pool or model is worth running the same paste against.
@@ -176,6 +181,7 @@ public class SimulationService {
             job.setRequestedBy(userId);
             job.setPasteUrl(submission.pasteUrl());
             job.setPasteSha256(pasteSha256);
+            job.setRegulation(submission.regulation());
             job.setStatus(Status.QUEUED);
             job.setDepth(depth);
             job.setPasteNotes(pasteNotes);
@@ -307,7 +313,7 @@ public class SimulationService {
     public SimulationDTO.DiagnosticsResponse getDiagnostics(Long teamId, Long userId) {
         TeamAccess access = teamAccessService.resolve(teamId, userId);
         StoredResult stored = latestResult(teamId);
-        EngineVersion current = currentVersion();
+        EngineVersion current = currentVersion(regulationOf(stored.job()));
         SimulationResult.Diagnostics diagnostics = stored.result().getDiagnostics();
         if (diagnostics == null) {
             throw new SimulationNotFoundException("This simulation has no diagnostics");
@@ -615,7 +621,6 @@ public class SimulationService {
         Team team = access.getTeam();
         Optional<SimulationJob> latest = jobRepository.findFirstByTeamIdAndKindOrderByCreatedAtDesc(team.getId(), Kind.SIMULATE);
         Optional<SimulationJob> withResult = shownResultJob(team.getId());
-        EngineVersion current = currentVersion();
         EngineQueueEstimator.Snapshot queue = queueEstimator.snapshot(Instant.now());
 
         boolean canRun = false;
@@ -642,7 +647,7 @@ public class SimulationService {
                 .runsLeftToday(runsLeftToday)
                 .openToAll(properties.openToAll())
                 .job(latest.map(job -> toJobInfo(job, queue)).orElse(null))
-                .result(withResult.map(job -> toResultInfo(team, job, current)).orElse(null))
+                .result(withResult.map(job -> toResultInfo(team, job, currentVersion(regulationOf(job)))).orElse(null))
                 .queue(queue.forNewJob())
                 .build();
     }
@@ -704,24 +709,47 @@ public class SimulationService {
     }
 
     /**
-     * What the engine runs now, as far as we know: the model and pool of the latest
-     * complete job of any kind that names them. A new one shows only once a job has run
-     * on it; from then on every result from before it is out of date.
+     * What the engine runs for a regulation now, as far as we know: the model and pool of
+     * the regulation's latest complete job, of any kind, that names them. Each regulation
+     * has its own model and meta teams. A new one shows only once a job has run on it;
+     * from then on every result of that regulation from before it is out of date.
      */
     record EngineVersion(String model, String pool) {}
 
-    EngineVersion currentVersion() {
+    EngineVersion currentVersion(String regulation) {
         return new EngineVersion(
-                jobRepository.findFirstByStatusAndModelIsNotNullOrderByLastChangedAtDesc(Status.COMPLETE)
-                        .map(SimulationJob::getModel).orElse(null),
-                jobRepository.findFirstByStatusAndPoolSnapshotIsNotNullOrderByLastChangedAtDesc(Status.COMPLETE)
-                        .map(SimulationJob::getPoolSnapshot).orElse(null));
+                currentModel(regulation),
+                jobRepository.findLatestPools(Status.COMPLETE, regulation, LEGACY_REGULATION, PageRequest.of(0, 1))
+                        .stream().findFirst().orElse(null));
     }
 
-    /** Why the team's simulation is out of date, or null if it isn't. */
+    /** The model of {@link #currentVersion}. */
+    String currentModel(String regulation) {
+        return jobRepository.findLatestModels(Status.COMPLETE, regulation, LEGACY_REGULATION, PageRequest.of(0, 1))
+                .stream().findFirst().orElse(null);
+    }
+
+    /** The engine regulation a job ran under. */
+    static String regulationOf(SimulationJob job) {
+        return job.getRegulation() != null ? job.getRegulation() : LEGACY_REGULATION;
+    }
+
+    /** The team is now in another regulation than the job ran under (or one the engine doesn't play). */
+    static boolean regulationChanged(Team team, SimulationJob job) {
+        return !engineRegulation(team).map(regulationOf(job)::equals).orElse(false);
+    }
+
+    /**
+     * Why the team's simulation is out of date, or null if it isn't.
+     *
+     * @param current what the engine runs for the job's regulation
+     */
     static SimulationDTO.StaleReason staleReason(Team team, SimulationJob job, EngineVersion current) {
         if (pasteChanged(team, job)) {
             return SimulationDTO.StaleReason.TEAM;
+        }
+        if (regulationChanged(team, job)) {
+            return SimulationDTO.StaleReason.REGULATION;
         }
         return engineChange(job, current);
     }

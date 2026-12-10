@@ -280,6 +280,18 @@ class SimulationFlowTest {
     }
 
     @Test
+    void anMdTeamIsSubmittedUnderItsRegulation() throws Exception {
+        team.setRegulation("VGC 2026 Regulation M-D");
+        teamRepository.saveAndFlush(team);
+        UUID id = submit(false).getJob().getId();
+
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(queue).submit(json.capture());
+        assertEquals("gen9championsvgc2026regmd", objectMapper.readTree(json.getValue()).get("regulation").asText());
+        assertEquals("gen9championsvgc2026regmd", job(id).getRegulation());
+    }
+
+    @Test
     void submitRejectsASecondUnfinishedJob() {
         submit(false);
         SimulationConflictException e = assertThrows(SimulationConflictException.class, () -> submit(true));
@@ -694,6 +706,51 @@ class SimulationFlowTest {
     }
 
     @Test
+    void anotherRegulationsModelAndPoolLeaveTheResultCurrent() {
+        finishWith(submit(false).getJob().getId(), completeJson);
+        engineNowRuns("gen9championsvgc2026regmd", "md1-latest-00000000", "2026-12-09");
+
+        SimulationDTO.StatusResponse status = simulationService.getStatus(team.getId(), owner.getId(), "sim-owner");
+        assertFalse(status.getResult().isStale());
+        assertFalse(simulationService.getDiagnostics(team.getId(), owner.getId()).isStale());
+        SimulationConflictException e = assertThrows(SimulationConflictException.class, () -> submit(false));
+        assertEquals(SimulationConflictException.UNCHANGED, e.getCode());
+    }
+
+    @Test
+    void aJobFromBeforeRegulationsWereRecordedCountsAsMC() {
+        UUID id = submit(false).getJob().getId();
+        finishWith(id, completeJson);
+        SimulationJob old = job(id);
+        old.setRegulation(null);
+        jobRepository.saveAndFlush(old);
+
+        engineNowRuns("gen9championsvgc2026regmd", "md1-latest-00000000", "2026-12-09");
+        assertFalse(simulationService.getStatus(team.getId(), owner.getId(), "sim-owner").getResult().isStale());
+
+        engineNowRuns("gen9championsvgc2026regmc", "run27-latest-00000000", "2026-10-23");
+        assertEquals(SimulationDTO.StaleReason.MODEL,
+                simulationService.getStatus(team.getId(), owner.getId(), "sim-owner").getResult().getStaleReason());
+    }
+
+    @Test
+    void aRegulationChangeMakesTheResultOutOfDateAndWorthRunningAgain() throws Exception {
+        finishWith(submit(false).getJob().getId(), completeJson);
+        team.setRegulation("VGC 2026 Regulation M-D");
+        teamRepository.saveAndFlush(team);
+
+        SimulationDTO.StatusResponse status = simulationService.getStatus(team.getId(), owner.getId(), "sim-owner");
+        assertEquals(SimulationDTO.StaleReason.REGULATION, status.getResult().getStaleReason());
+        assertTrue(status.isCanRun());
+
+        clearInvocations(queue);
+        assertEquals("QUEUED", submit(false).getJob().getStatus(), "same paste, new regulation: not unchanged");
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(queue).submit(json.capture());
+        assertEquals("gen9championsvgc2026regmd", objectMapper.readTree(json.getValue()).get("regulation").asText());
+    }
+
+    @Test
     void noResultMeansNotFound() {
         assertThrows(SimulationNotFoundException.class, () -> simulationService.getSimulatedUsageStats(team.getId()));
         assertThrows(SimulationNotFoundException.class, () -> simulationService.getDiagnostics(team.getId(), owner.getId()));
@@ -755,9 +812,15 @@ class SimulationFlowTest {
         poller.poll();
     }
 
-    /** Another team's job just completed on this model and pool. */
+    /** Another team's job just completed on this model and pool, recorded before regulations were (so M-C). */
     private void engineNowRuns(String model, String pool) {
+        engineNowRuns(null, model, pool);
+    }
+
+    /** Another team's job of this engine regulation just completed on this model and pool. */
+    private void engineNowRuns(String regulation, String model, String pool) {
         SimulationJob other = new SimulationJob();
+        other.setRegulation(regulation);
         other.setId(UUID.randomUUID());
         other.setTeam(saveTeam(collaborator, "VGC 2026 Regulation M-C"));
         other.setRequestedBy(collaborator.getId());
