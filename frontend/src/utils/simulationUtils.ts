@@ -179,6 +179,7 @@ export const CATEGORY_LABEL: Record<PlanCategory, string> = {
 
 const STALE_LABEL: Record<PlanStaleReason, string> = {
   TEAM: "Your team's paste changed since this plan.",
+  REGULATION: "Your team's regulation changed since this plan.",
   OPPONENT: "This team's paste changed since this plan.",
   MODEL: "The engine has improved since this plan.",
 };
@@ -190,6 +191,7 @@ export function staleLabel(result: Pick<PlanResultInfo, "stale" | "staleReason">
 
 const SIMULATION_STALE_LABEL: Record<SimulationStaleReason, string> = {
   TEAM: "The team's paste changed since this simulation.",
+  REGULATION: "The team's regulation changed since this simulation.",
   POOL: "The meta's teams were updated since this simulation.",
   MODEL: "The engine has improved since this simulation.",
 };

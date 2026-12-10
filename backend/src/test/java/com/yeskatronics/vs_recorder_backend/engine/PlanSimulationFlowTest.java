@@ -417,6 +417,34 @@ class PlanSimulationFlowTest {
     }
 
     @Test
+    void anotherRegulationsModelLeavesThePlanCurrent() {
+        finishWith(latestJobId(byUrl), completeJson);
+        team.setRegulation("VGC 2026 Regulation M-D");
+        teamRepository.saveAndFlush(team);
+        finishWith(latestJobId(inline), completeJson.replace("run26-latest-7b58dee0", "md1-latest-00000000"));
+        team.setRegulation("VGC 2026 Regulation M-C");
+        teamRepository.saveAndFlush(team);
+
+        assertFalse(entryStatus(status(), byUrl).getResult().isStale(), "the M-D model isn't M-C's");
+        assertEquals("simulation_unchanged", outcome(submit(false, byUrl), byUrl).getErrorCode());
+    }
+
+    @Test
+    void aRegulationChangeMakesThePlanStaleAndWorthRunningAgain() throws Exception {
+        finishWith(latestJobId(byUrl), completeJson);
+        team.setRegulation("VGC 2026 Regulation M-D");
+        teamRepository.saveAndFlush(team);
+
+        assertEquals(PlanDTO.StaleReason.REGULATION, entryStatus(status(), byUrl).getResult().getStaleReason());
+
+        clearInvocations(queue);
+        assertTrue(outcome(submit(false, byUrl), byUrl).isQueued());
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(queue).submit(json.capture());
+        assertEquals("gen9championsvgc2026regmd", objectMapper.readTree(json.getValue()).get("regulation").asText());
+    }
+
+    @Test
     void cancelIsPerEntryAndWaitsForTheEngine() {
         UUID id = latestJobId(byUrl);
         submit(false, inline);

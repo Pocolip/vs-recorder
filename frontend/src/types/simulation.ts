@@ -48,7 +48,7 @@ export interface SimulationOpponentPokemon {
 }
 
 /** Why a simulation is out of date: the team's paste, the engine's meta teams (POOL) or its model. */
-export type SimulationStaleReason = "TEAM" | "POOL" | "MODEL";
+export type SimulationStaleReason = "TEAM" | "REGULATION" | "POOL" | "MODEL";
 
 export interface SimulationResultInfo {
   jobId: string;
@@ -128,7 +128,7 @@ export interface PlanComposition {
 export type PlanCategory = "favorable" | "even" | "unfavorable";
 
 /** What changed since a plan: the user's team, the entry's team, or the engine's model. */
-export type PlanStaleReason = "TEAM" | "OPPONENT" | "MODEL";
+export type PlanStaleReason = "TEAM" | "REGULATION" | "OPPONENT" | "MODEL";
 
 export interface PlanResultInfo {
   jobId: string;

@@ -20,6 +20,8 @@ public class PlanDTO {
     public enum StaleReason {
         /** The user's team paste changed. */
         TEAM,
+        /** The user's team is now in another regulation. */
+        REGULATION,
         /** The entry's paste changed. */
         OPPONENT,
         /** The engine runs a newer model. */

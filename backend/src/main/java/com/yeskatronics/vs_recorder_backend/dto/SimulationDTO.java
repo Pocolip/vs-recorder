@@ -18,7 +18,7 @@ public class SimulationDTO {
      * Why a simulation is out of date: the team's paste changed, or the engine now plays
      * other meta teams (POOL) or with another model (MODEL).
      */
-    public enum StaleReason { TEAM, POOL, MODEL }
+    public enum StaleReason { TEAM, REGULATION, POOL, MODEL }
 
     /**
      * {@code GET /api/teams/{id}/simulation}: everything the pages need to decide
