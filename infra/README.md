@@ -122,9 +122,9 @@ After completion, Terraform displays important values:
 Outputs:
 
 ec2_public_ip = "12.34.56.78"
-rds_endpoint = "vsrecorder-db.xxxxx.us-east-1.rds.amazonaws.com:5432"
-ecr_backend_url = "123456789.dkr.ecr.us-east-1.amazonaws.com/vsrecorder-backend"
-ecr_frontend_url = "123456789.dkr.ecr.us-east-1.amazonaws.com/vsrecorder-frontend"
+rds_endpoint = "vsrecorder-db.xxxxx.us-east-2.rds.amazonaws.com:5432"
+ecr_backend_url = "123456789.dkr.ecr.us-east-2.amazonaws.com/vsrecorder-backend"
+ecr_frontend_url = "123456789.dkr.ecr.us-east-2.amazonaws.com/vsrecorder-frontend"
 route53_nameservers = ["ns-xxx.awsdns-xx.com", ...]
 ssh_command = "ssh -i <your-key>.pem ec2-user@12.34.56.78"
 ```
@@ -158,7 +158,7 @@ Add these secrets to your GitHub repository (Settings → Secrets → Actions):
 |--------|-------|
 | `AWS_ACCESS_KEY_ID` | Your AWS access key |
 | `AWS_SECRET_ACCESS_KEY` | Your AWS secret key |
-| `AWS_REGION` | `us-east-1` (or your region) |
+| `AWS_REGION` | `us-east-2` (or your region) |
 | `AWS_ACCOUNT_ID` | Your 12-digit AWS account ID |
 | `EC2_HOST` | The `ec2_public_ip` output |
 | `EC2_SSH_KEY` | Contents of your `.pem` file |
@@ -190,7 +190,7 @@ cd /opt/vsrecorder
 
 cat > .env << EOF
 AWS_ACCOUNT_ID=123456789012
-AWS_REGION=us-east-1
+AWS_REGION=us-east-2
 DATABASE_URL=jdbc:postgresql://<rds_endpoint>/vsrecorder
 DB_USERNAME=vsrecorder_admin
 DB_PASSWORD=<your_db_password>
