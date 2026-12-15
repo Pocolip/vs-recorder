@@ -6,6 +6,10 @@ import { useTeamStats } from "../../hooks/useTeamStats";
 import CompactReplayCard from "../../components/team/CompactReplayCard";
 import TagInput from "../../components/form/TagInput";
 import * as replayService from "../../services/replayService";
+import GradeButton from "../../components/grade/GradeButton";
+import GradeModal from "../../components/modals/GradeModal";
+import { useReplayGrades } from "../../hooks/useReplayGrades";
+import { hasOpenTeamSheets, NO_SHEETS_REASON } from "../../utils/gradeUtils";
 import { matchesPokemonTags, getOpponentPokemonFromReplay } from "../../utils/pokemonNameUtils";
 import type { Replay } from "../../types";
 
@@ -28,6 +32,8 @@ export default function ReplaysPage() {
   const [noteText, setNoteText] = useState("");
   const [savingNoteId, setSavingNoteId] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const grades = useReplayGrades(team?.id ?? null);
+  const [gradingReplay, setGradingReplay] = useState<Replay | null>(null);
 
   const filteredReplays = useMemo(() => {
     if (searchTags.length === 0) return replays;
@@ -195,11 +201,32 @@ export default function ReplaysPage() {
               onCancelEditNote={cancelEditingNote}
               onSaveNote={saveNote}
               onNoteTextChange={setNoteText}
+              gradeSlot={
+                <GradeButton
+                  status={grades.status}
+                  grade={grades.byReplay.get(replay.id)}
+                  label="Grade"
+                  unavailableReason={hasOpenTeamSheets(replay) ? null : NO_SHEETS_REASON}
+                  onOpen={() => setGradingReplay(replay)}
+                />
+              }
             />
           ))}
         </div>
       )}
     </div>
+      {team && gradingReplay && (
+        <GradeModal
+          isOpen
+          onClose={() => setGradingReplay(null)}
+          teamId={team.id}
+          target={{ replayId: gradingReplay.id }}
+          replays={[gradingReplay]}
+          status={grades.status}
+          onChanged={grades.refresh}
+          title={`Grade: ${gradingReplay.opponent ? `vs ${gradingReplay.opponent}` : "replay"}`}
+        />
+      )}
     </>
   );
 }

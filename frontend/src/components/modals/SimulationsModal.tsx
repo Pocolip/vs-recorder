@@ -25,15 +25,6 @@ const card = "rounded-xl border border-gray-200 p-4 dark:border-gray-700";
 const formatTime = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : null;
 
-/** Features that will run on the engine later, shown so users see what's coming. */
-const PLANNED_FEATURES = [
-  {
-    name: "Replay grading",
-    description:
-      "For a replay or a Bo3 set: how each of your decisions compares with the engine's choices, and the ones that cost the most.",
-  },
-];
-
 /**
  * The Simulations modal: the team's current simulation, and each engine feature with
  * the runs it offers. Opened from the sidebar and from the analytics pages' bar.
@@ -65,17 +56,7 @@ export default function SimulationsModal({ team }: { team: Team }) {
             <div className="space-y-3">
               <SimulatedAnalytics status={status} teamId={team.id} />
               <SimulatedPlans teamId={team.id} />
-              {PLANNED_FEATURES.map((feature) => (
-                <div key={feature.name} className={`${card} opacity-75`}>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-semibold text-gray-800 dark:text-gray-100">{feature.name}</h4>
-                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-400">
-                      Coming later
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{feature.description}</p>
-                </div>
-              ))}
+              <ReplayGrading teamId={team.id} />
             </div>
           </section>
           <Footer status={status} />
@@ -335,6 +316,29 @@ function SimulatedPlans({ teamId }: { teamId: number }) {
       >
         Open Matchup Planner
       </Link>
+    </div>
+  );
+}
+
+/** Replay grades run from each replay and each Bo3 set, which show their grade. */
+function ReplayGrading({ teamId }: { teamId: number }) {
+  const { closePanel } = useSimulation();
+  return (
+    <div className={card}>
+      <h4 className="font-semibold text-gray-800 dark:text-gray-100">Replay grading</h4>
+      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        For a replay or a Bo3 set with open team sheets: each of your decisions against the engine's own choices,
+        the win probability it lost, and the ones that cost the most, beside Showdown's replay viewer. Grade a game
+        from Replays, or a set from Match by Match.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link to={`/team/${teamId}/replays`} onClick={closePanel} className={`${secondaryButton} inline-block`}>
+          Open Replays
+        </Link>
+        <Link to={`/team/${teamId}/match-by-match`} onClick={closePanel} className={`${secondaryButton} inline-block`}>
+          Open Match by Match
+        </Link>
+      </div>
     </div>
   );
 }

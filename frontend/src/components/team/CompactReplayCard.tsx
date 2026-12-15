@@ -18,6 +18,8 @@ interface CompactReplayCardProps {
   onCancelEditNote: () => void;
   onSaveNote: (id: number) => void;
   onNoteTextChange: (text: string) => void;
+  /** The replay's grade button, when grading is available. */
+  gradeSlot?: React.ReactNode;
 }
 
 const CompactReplayCard: React.FC<CompactReplayCardProps> = ({
@@ -31,6 +33,7 @@ const CompactReplayCard: React.FC<CompactReplayCardProps> = ({
   onCancelEditNote,
   onSaveNote,
   onNoteTextChange,
+  gradeSlot,
 }) => {
   const [isNoteExpanded, setIsNoteExpanded] = useState(false);
 
@@ -99,6 +102,7 @@ const CompactReplayCard: React.FC<CompactReplayCardProps> = ({
 
         {/* Action Buttons */}
         <div className="ml-3 flex items-center gap-1">
+          {gradeSlot}
           <PermissionGate perm="canEditReplayNotes">
             <button
               type="button"

@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A matchup engine job for a team, of one of two kinds:
+ * A matchup engine job for a team, of one of three kinds:
  * <ul>
  *   <li>SIMULATE: the engine plays the team against the meta's top teams, and its result
  *       fills the "Simulated" analytics and the Diagnostics page (about 45 KB);</li>
@@ -32,14 +32,16 @@ import java.util.UUID;
  * Updates are dynamic, so the poller (status, progress, result) and a cancel request
  * ({@code cancelRequested}) write different columns and never overwrite each other.
  *
- * When a team (or a plan's entry) is deleted its jobs lose it rather than disappearing,
+ * When a team (or a plan's entry, or a grade's replay or match) is deleted its jobs lose it rather than disappearing,
  * so the poller can still cancel and clean up an unfinished one in Redis.
  */
 @Entity
 @Table(name = "simulation_jobs", indexes = {
         @Index(name = "idx_simulation_jobs_team", columnList = "team_id"),
         @Index(name = "idx_simulation_jobs_status", columnList = "status"),
-        @Index(name = "idx_simulation_jobs_game_plan_team", columnList = "game_plan_team_id")
+        @Index(name = "idx_simulation_jobs_game_plan_team", columnList = "game_plan_team_id"),
+        @Index(name = "idx_simulation_jobs_replay", columnList = "replay_id"),
+        @Index(name = "idx_simulation_jobs_match", columnList = "match_id")
 })
 @DynamicUpdate
 @Getter
@@ -50,7 +52,7 @@ public class SimulationJob {
     public enum Status { QUEUED, RUNNING, PARTIAL, COMPLETE, FAILED, CANCELLED }
 
     /** What the engine does: see the class comment. */
-    public enum Kind { SIMULATE, PLAN }
+    public enum Kind { SIMULATE, PLAN, GRADE }
 
     public static final Set<Status> UNFINISHED = EnumSet.of(Status.QUEUED, Status.RUNNING, Status.PARTIAL);
 
@@ -92,6 +94,33 @@ public class SimulationJob {
     @JoinColumn(name = "game_plan_team_id")
     @OnDelete(action = OnDeleteAction.SET_NULL)
     private GamePlanTeam gamePlanTeam;
+
+    /** GRADE of one replay only: the replay graded. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "replay_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private Replay replay;
+
+    /** GRADE of a Bo3 set only: the match whose replays were graded, in game order. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "match_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private Match match;
+
+    /**
+     * GRADE only: the VS Recorder ids of the replays sent, in game order, comma-separated.
+     * A set whose replays are now others is stale.
+     */
+    @Column(name = "graded_replay_ids", columnDefinition = "TEXT")
+    private String gradedReplayIds;
+
+    /** GRADE only: how many replays were sent, for queue estimates (run time grows with it). */
+    @Column(name = "grade_games")
+    private Integer gradeGames;
+
+    /** GRADE only: the user's Showdown name, sent only for a mirror (both sides played the team). */
+    @Column(name = "player", length = 100)
+    private String player;
 
     /** The user who submitted the job, for the daily cap. */
     @Column(name = "requested_by", nullable = false)
@@ -204,9 +233,9 @@ public class SimulationJob {
         return status != null && UNFINISHED.contains(status);
     }
 
-    /** FULL for SIMULATE jobs from before depths existed; null for PLAN jobs, which have none. */
+    /** FULL for SIMULATE jobs from before depths existed; null for PLAN and GRADE jobs, which have none. */
     public Depth getDepth() {
-        if (kind == Kind.PLAN) {
+        if (kind == Kind.PLAN || kind == Kind.GRADE) {
             return null;
         }
         return depth == null ? Depth.FULL : depth;

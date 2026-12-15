@@ -52,7 +52,7 @@ import java.util.stream.Collectors;
  * pages are the real pages fed from a stored result instead of replays.
  *
  * Polling covers every kind of job; Matchup Planner plans are submitted and served by
- * {@link PlanSimulationService}.
+ * {@link PlanSimulationService}, and replay grades by {@link GradeService}.
  */
 @Service
 @RequiredArgsConstructor
@@ -79,6 +79,25 @@ public class SimulationService {
     private static final String ERROR_TIMEOUT = "timeout";
     static final String ERROR_QUEUE_UNAVAILABLE = "queue_unavailable";
     static final String QUEUE_UNAVAILABLE = "Simulations are unavailable right now. Please try again later.";
+
+    /** A grade's replay has no open team sheets (also checked before submitting). */
+    static final String ERROR_NO_TEAM_SHEET = "no_team_sheet";
+    static final String NO_TEAM_SHEET = "Only games with open team sheets can be graded.";
+    static final String CANT_BE_GRADED = "This replay can't be graded.";
+
+    /**
+     * What to show for the grade job's errors (the job's, or one game's of a set). The
+     * engine's own messages name internals, so they're never shown.
+     */
+    private static final Map<String, String> GRADE_ERRORS = Map.of(
+            ERROR_NO_TEAM_SHEET, NO_TEAM_SHEET,
+            "team_mismatch", "This replay isn't of this team.",
+            "player_needed", "Both players used this team. Choose which one was you.",
+            "player_not_found", "That player didn't play this team in this replay. Choose which one was you.",
+            "wrong_regulation", "This replay is of another regulation.",
+            "invalid_replay", CANT_BE_GRADED,
+            "rebuild_failed", CANT_BE_GRADED
+    );
 
     /** How long the worker is still woken for a job being reconciled. */
     static final Duration RECONCILE_WAKE_WINDOW = Duration.ofHours(6);
@@ -366,7 +385,8 @@ public class SimulationService {
      */
     @Transactional
     public int purgeOrphanedJobs(Instant now) {
-        return jobRepository.deleteOrphaned(SimulationJob.UNFINISHED, Kind.PLAN, now.minus(ORPHAN_RETENTION));
+        return jobRepository.deleteOrphaned(SimulationJob.UNFINISHED, Kind.PLAN, Kind.GRADE,
+                now.minus(ORPHAN_RETENTION));
     }
 
     /**
@@ -422,10 +442,11 @@ public class SimulationService {
         EngineQueue queue = queue();
         String id = job.getId().toString();
 
-        // The team (or the plan's entry) was deleted: nobody will look at this job, so
-        // stop the engine early.
+        // The team (or the plan's entry, or the grade's replay or match) was deleted:
+        // nobody will look at this job, so stop the engine early.
         boolean orphaned = job.getTeam() == null
-                || (job.getKind() == Kind.PLAN && job.getGamePlanTeam() == null);
+                || (job.getKind() == Kind.PLAN && job.getGamePlanTeam() == null)
+                || (job.getKind() == Kind.GRADE && job.getReplay() == null && job.getMatch() == null);
         if (orphaned && !job.isCancelRequested()) {
             queue.cancel(id);
             job.setCancelRequested(true);
@@ -434,19 +455,29 @@ public class SimulationService {
         // Every read happens before any change, so a failed read can't half-apply one.
         Optional<String> finalResult = queue.result(id);
         if (finalResult.isPresent()) {
-            // A partial published between polls is still usable if the job then fails.
-            Optional<String> partial = job.getResult() == null ? queue.partial(id) : Optional.empty();
+            // A partial published between polls is still usable if the job then fails. A
+            // set's grade publishes one per game, so a newer one replaces the one we have.
+            Optional<String> partial = job.getResult() == null || job.getKind() == Kind.GRADE
+                    ? queue.partial(id) : Optional.empty();
             finish(job, finalResult.get(), partial, now);
             return true;
         }
 
         Map<String, String> state = queue.jobState(id);
-        if ("1".equals(state.get("partial")) && job.getResult() == null) {
-            applyPartial(job, queue.partial(id));
+        boolean changed = false;
+        if ("1".equals(state.get("partial"))) {
+            if (job.getResult() == null) {
+                applyPartial(job, queue.partial(id));
+            } else if (job.getKind() == Kind.GRADE) {
+                // A set publishes a partial after each game, just after its progress, so
+                // it's read on every poll rather than when the progress changes.
+                String before = job.getResult();
+                applyPartial(job, queue.partial(id));
+                changed = !Objects.equals(before, job.getResult());
+            }
         }
 
         Status next = nextStatus(job, state.get("status"));
-        boolean changed = false;
         if (next != job.getStatus()) {
             job.setStatus(next);
             changed = true;
@@ -558,7 +589,7 @@ public class SimulationService {
         }
 
         // Keep a partial published between polls before clean-up deletes it.
-        if (job.getResult() == null) {
+        if (job.getResult() == null || job.getKind() == Kind.GRADE) {
             applyPartial(job, partialJson);
         }
 
@@ -576,8 +607,8 @@ public class SimulationService {
             log.info("Simulation job {} cancelled", id);
             return;
         }
-        if (ERROR_INVALID_TEAM.equals(code) || ERROR_INVALID_OPPONENT.equals(code)) {
-            log.info("Simulation job {} rejected a team ({}): {}", id, code, message);
+        if (ERROR_INVALID_TEAM.equals(code) || ERROR_INVALID_OPPONENT.equals(code) || GRADE_ERRORS.containsKey(code)) {
+            log.info("Simulation job {} rejected its input ({}): {}", id, code, message);
         } else {
             log.error("Simulation job {} failed: {} {}", id, code, message);
         }
@@ -586,15 +617,22 @@ public class SimulationService {
 
     /**
      * Keeps any partial result: it's still usable. The engine's message is shown only
-     * when it's about a team the user can fix.
+     * when it's about a team the user can fix; a grade's errors get our own wording.
      */
     private static void fail(SimulationJob job, String code, String engineMessage) {
         job.setStatus(Status.FAILED);
         job.setErrorCode(code);
         boolean aboutATeam = ERROR_INVALID_TEAM.equals(code) || ERROR_INVALID_OPPONENT.equals(code);
-        job.setErrorMessage(aboutATeam
-                ? (engineMessage != null && !engineMessage.isBlank() ? engineMessage : "The team isn't valid.")
-                : GENERIC_FAILURE);
+        if (aboutATeam) {
+            job.setErrorMessage(engineMessage != null && !engineMessage.isBlank() ? engineMessage : "The team isn't valid.");
+        } else {
+            job.setErrorMessage(gradeErrorMessage(code).orElse(GENERIC_FAILURE));
+        }
+    }
+
+    /** What to show for a grade error code, if it's one of the grade's own. */
+    static Optional<String> gradeErrorMessage(String code) {
+        return Optional.ofNullable(code).map(GRADE_ERRORS::get);
     }
 
     private static String modelOf(SimulationResult result) {
@@ -652,7 +690,7 @@ public class SimulationService {
                 .build();
     }
 
-    private static SimulationDTO.JobInfo toJobInfo(SimulationJob job, EngineQueueEstimator.Snapshot queue) {
+    static SimulationDTO.JobInfo toJobInfo(SimulationJob job, EngineQueueEstimator.Snapshot queue) {
         Optional<EngineQueueEstimator.Wait> wait = queue.forJob(job);
         return SimulationDTO.JobInfo.builder()
                 .id(job.getId())
@@ -824,7 +862,7 @@ public class SimulationService {
         return objectMapper.writeValueAsString(root);
     }
 
-    /** "quick" or "full"; null for a plan, which has no depth. */
+    /** "quick" or "full"; null for a plan or a grade, which have no depth. */
     private static String depthName(SimulationJob job) {
         Depth depth = job.getDepth();
         return depth == null ? null : depth.name().toLowerCase(java.util.Locale.ROOT);
@@ -867,12 +905,23 @@ public class SimulationService {
      * so simultaneous submits can overshoot it by a job or two.
      */
     RunsLeft runsLeft(Long userId, Kind kind) {
-        boolean plan = kind == Kind.PLAN;
-        String what = plan ? "simulated plans" : "simulations";
-        int personalCap = plan ? properties.planDailyCap() : properties.dailyCap();
+        String what = switch (kind) {
+            case PLAN -> "simulated plans";
+            case GRADE -> "replay grades";
+            case SIMULATE -> "simulations";
+        };
+        int personalCap = switch (kind) {
+            case PLAN -> properties.planDailyCap();
+            case GRADE -> properties.gradeDailyCap();
+            case SIMULATE -> properties.dailyCap();
+        };
         long personal = Math.max(0, personalCap - jobsToday(userId, kind));
         String personalReason = "You've reached today's limit of " + personalCap + " " + what + ".";
-        int globalCap = plan ? properties.globalPlanDailyCap() : properties.globalDailyCap();
+        int globalCap = switch (kind) {
+            case PLAN -> properties.globalPlanDailyCap();
+            case GRADE -> properties.globalGradeDailyCap();
+            case SIMULATE -> properties.globalDailyCap();
+        };
         if (personal == 0 || globalCap <= 0) {
             return new RunsLeft(personal, personalReason);
         }
