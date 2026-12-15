@@ -1,4 +1,13 @@
-import sample from "../../../backend/src/test/resources/engine/grade-result.sample.json";
+// The engine's sample lives with the backend's contract test, outside the frontend's Docker
+// build context, so it's loaded by glob: tsc never resolves it, and vitest reads it at run time.
+const samples = import.meta.glob<{ games: unknown; set: unknown }>(
+  "../../../backend/src/test/resources/engine/grade-result.sample.json",
+  { eager: true, import: "default" },
+);
+const sample = Object.values(samples)[0];
+if (!sample) {
+  throw new Error("Engine grade sample not found: backend/src/test/resources/engine/grade-result.sample.json");
+}
 import type { GradeGame, GradeJob, GradeSet, GradeStatus, GradeView, Replay } from "../types";
 import { replayFixture } from "./replayFixtures";
 

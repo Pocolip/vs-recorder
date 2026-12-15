@@ -7,6 +7,8 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.sql.Connection;
 import java.util.Arrays;
@@ -21,6 +23,9 @@ import java.util.stream.Collectors;
  * On PostgreSQL (prod and beta), this widens such a constraint to the enum's current
  * values. It does nothing when the constraint is missing or already lists every value,
  * so it's safe on every start. H2 tables are created fresh each time and need nothing.
+ *
+ * Prod turns the pool's auto-commit off, so the change runs in its own transaction:
+ * outside one, nothing commits and the pool rolls it back.
  */
 @Component
 @RequiredArgsConstructor
@@ -28,6 +33,7 @@ import java.util.stream.Collectors;
 public class EnumCheckConstraintFixer {
 
     private final JdbcTemplate jdbc;
+    private final PlatformTransactionManager transactionManager;
 
     private record EnumColumn(String table, String column, Enum<?>[] values) {
         String constraint() {
@@ -45,9 +51,10 @@ public class EnumCheckConstraintFixer {
             if (!isPostgres()) {
                 return;
             }
-            COLUMNS.forEach(this::widen);
+            TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+            COLUMNS.forEach(column -> transaction.executeWithoutResult(status -> widen(column)));
         } catch (RuntimeException e) {
-            log.error("Couldn't check enum constraints: {}", e.toString());
+            log.error("Couldn't check enum constraints: {}", rootCause(e).toString());
         }
     }
 
@@ -73,10 +80,19 @@ public class EnumCheckConstraintFixer {
         String values = Arrays.stream(column.values())
                 .map(value -> "'" + value.name() + "'")
                 .collect(Collectors.joining(", "));
-        // Names come from the code above, never from input.
-        jdbc.execute("alter table " + column.table() + " drop constraint " + column.constraint());
-        jdbc.execute("alter table " + column.table() + " add constraint " + column.constraint()
+        // Names come from the code above, never from input. One statement, so it's atomic.
+        jdbc.execute("alter table " + column.table()
+                + " drop constraint " + column.constraint()
+                + ", add constraint " + column.constraint()
                 + " check (" + column.column() + " in (" + values + "))");
         log.info("Widened {} to {}", column.constraint(), values);
+    }
+
+    private static Throwable rootCause(Throwable e) {
+        Throwable cause = e;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
+        return cause;
     }
 }
