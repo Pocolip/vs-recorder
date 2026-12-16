@@ -54,7 +54,14 @@ public abstract class ReplayMapper {
     @Mapping(source = "team.id", target = "teamId")
     @Mapping(source = "match.id", target = "matchId")
     @Mapping(target = "battleData", ignore = true)
+    @Mapping(target = "openTeamSheets", ignore = true)
     public abstract ReplayDTO.Summary toSummaryDTO(Replay replay);
+
+    /** Whether the engine can grade it: list views don't carry the log to check. */
+    @AfterMapping
+    protected void populateOpenTeamSheets(@MappingTarget ReplayDTO.Summary summary, Replay replay) {
+        summary.setOpenTeamSheets(replay.getBattleLog() != null && replay.getBattleLog().contains("|showteam|"));
+    }
 
     /**
      * After mapping, populate battleData from battleLog

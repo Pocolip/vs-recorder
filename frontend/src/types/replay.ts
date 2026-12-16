@@ -25,6 +25,8 @@ export interface Replay {
   reviewed: boolean;
   battleData: BattleData | null;
   battleLog: string | null;
+  /** The log shows both sides' team sheets, so the engine can grade it (list views carry no log). */
+  openTeamSheets?: boolean;
   createdAt: string;
   updatedAt: string;
 }

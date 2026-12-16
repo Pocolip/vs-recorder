@@ -129,6 +129,31 @@ class EngineQueueEstimatorTest {
         assertEquals(16, estimator.snapshot(now).forNewJob().getWaitMinutes());
     }
 
+    @Test
+    void aGradeTakesItsTimePerReplay() {
+        SimulationJob set = grade(3, Status.QUEUED, null, null);
+        SimulationJob one = grade(1, Status.QUEUED, null, null);
+        Instant now = set.getCreatedAt();
+
+        // The default 4 minutes a replay, after the worker's start-up.
+        EngineQueueEstimator.Snapshot snapshot = estimator.snapshot(now);
+        assertEquals(new EngineQueueEstimator.Wait(1, 3 + 12), snapshot.forJob(one).orElseThrow());
+        assertEquals(3 + 12 + 4, snapshot.forNewJob().getWaitMinutes());
+
+        Instant longAgo = now.minus(Duration.ofHours(2));
+        grade(3, Status.COMPLETE, longAgo, longAgo.plus(Duration.ofMinutes(6)));
+        grade(1, Status.COMPLETE, longAgo, longAgo.plus(Duration.ofMinutes(1)));
+        grade(2, Status.COMPLETE, longAgo, longAgo.plus(Duration.ofMinutes(6)));
+        // The median of 2, 1 and 3 minutes a replay.
+        assertEquals(3 + 6 + 2, estimator.snapshot(now).forNewJob().getWaitMinutes());
+    }
+
+    private SimulationJob grade(int games, Status status, Instant startedAt, Instant finishedAt) {
+        SimulationJob job = save(Kind.GRADE, null, status, startedAt, finishedAt);
+        job.setGradeGames(games);
+        return jobRepository.saveAndFlush(job);
+    }
+
     private SimulationJob save(Kind kind, Depth depth, Status status, Instant startedAt, Instant finishedAt) {
         SimulationJob job = new SimulationJob();
         job.setId(UUID.randomUUID());

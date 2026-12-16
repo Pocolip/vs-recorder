@@ -122,9 +122,9 @@ After completion, Terraform displays important values:
 Outputs:
 
 ec2_public_ip = "12.34.56.78"
-rds_endpoint = "vsrecorder-db.xxxxx.us-east-1.rds.amazonaws.com:5432"
-ecr_backend_url = "123456789.dkr.ecr.us-east-1.amazonaws.com/vsrecorder-backend"
-ecr_frontend_url = "123456789.dkr.ecr.us-east-1.amazonaws.com/vsrecorder-frontend"
+rds_endpoint = "vsrecorder-db.xxxxx.us-east-2.rds.amazonaws.com:5432"
+ecr_backend_url = "123456789.dkr.ecr.us-east-2.amazonaws.com/vsrecorder-backend"
+ecr_frontend_url = "123456789.dkr.ecr.us-east-2.amazonaws.com/vsrecorder-frontend"
 route53_nameservers = ["ns-xxx.awsdns-xx.com", ...]
 ssh_command = "ssh -i <your-key>.pem ec2-user@12.34.56.78"
 ```
@@ -158,7 +158,7 @@ Add these secrets to your GitHub repository (Settings → Secrets → Actions):
 |--------|-------|
 | `AWS_ACCESS_KEY_ID` | Your AWS access key |
 | `AWS_SECRET_ACCESS_KEY` | Your AWS secret key |
-| `AWS_REGION` | `us-east-1` (or your region) |
+| `AWS_REGION` | `us-east-2` (or your region) |
 | `AWS_ACCOUNT_ID` | Your 12-digit AWS account ID |
 | `EC2_HOST` | The `ec2_public_ip` output |
 | `EC2_SSH_KEY` | Contents of your `.pem` file |
@@ -190,7 +190,7 @@ cd /opt/vsrecorder
 
 cat > .env << EOF
 AWS_ACCOUNT_ID=123456789012
-AWS_REGION=us-east-1
+AWS_REGION=us-east-2
 DATABASE_URL=jdbc:postgresql://<rds_endpoint>/vsrecorder
 DB_USERNAME=vsrecorder_admin
 DB_PASSWORD=<your_db_password>
@@ -222,11 +222,13 @@ ENGINE_WORKER_INSTANCE_IDS=<the engine stack's worker_instance_ids output, comma
 ENGINE_ALLOWED_USERS=<comma-separated usernames allowed to run jobs, or * for everyone>
 ENGINE_DAILY_CAP=3                # Simulated analytics runs per user per UTC day
 ENGINE_PLAN_DAILY_CAP=20          # Matchup Planner plans per user per UTC day
+ENGINE_GRADE_DAILY_CAP=10         # replay grades per user per UTC day (a Bo3 set counts as one)
 ENGINE_GLOBAL_DAILY_CAP=0         # analytics runs per day across everyone (0: no limit)
 ENGINE_GLOBAL_PLAN_DAILY_CAP=0    # plans per day across everyone (0: no limit)
+ENGINE_GLOBAL_GRADE_DAILY_CAP=0   # grades per day across everyone (0: no limit)
 ```
 
-**Opening simulations to everyone:** set `ENGINE_ALLOWED_USERS=*`. Any signed-in user can then run jobs on teams they own. Set both global caps first: the per-user caps alone don't bound a day's GPU spend, and the engine stack's AWS budget only alerts. The global count isn't locked across users, so simultaneous submits can overshoot it by a job or two. To go back, restore the list of usernames. Each change takes effect when the backend is recreated (`docker-compose -f docker-compose.prod.yml up -d backend`). A new setting only reaches the container once the server's copy of `docker-compose.prod.yml` passes it, so copy that file over after pulling a change to it.
+**Opening simulations to everyone:** set `ENGINE_ALLOWED_USERS=*`. Any signed-in user can then run jobs on teams they own. Set the global caps first: the per-user caps alone don't bound a day's GPU spend, and the engine stack's AWS budget only alerts. The global count isn't locked across users, so simultaneous submits can overshoot it by a job or two. To go back, restore the list of usernames. Each change takes effect when the backend is recreated (`docker-compose -f docker-compose.prod.yml up -d backend`). A new setting only reaches the container once the server's copy of `docker-compose.prod.yml` passes it, so copy that file over after pulling a change to it.
 
 Start the queue, or restart it after changing its password, with
 `docker-compose -f docker-compose.prod.yml up -d engine-queue`, then recreate the

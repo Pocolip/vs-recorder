@@ -42,8 +42,8 @@ resource "aws_db_instance" "main" {
   # Disable public access
   publicly_accessible = false
 
-  # Backup configuration (1 day for free tier compatibility)
-  backup_retention_period = 1
+  # Backups: 7 days of point-in-time restore (needed to recover deleted user data)
+  backup_retention_period = 7
   backup_window           = "03:00-04:00"
   maintenance_window      = "sun:04:00-sun:05:00"
 

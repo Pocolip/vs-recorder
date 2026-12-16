@@ -137,11 +137,11 @@ class SimulationOpenAccessTest {
     @Test
     void theWildcardIsTheOnlyWayToOpenItUp() {
         EngineProperties listed = new EngineProperties(true, "redis://x", "vsr", List.of(), "us-east-1",
-                List.of("someone"), 3, 20, 0, 0, Duration.ofHours(3));
+                List.of("someone"), 3, 20, 0, 0, 10, 0, Duration.ofHours(3));
         assertFalse(listed.openToAll());
         assertFalse(listed.isAllowed("someone-else"));
         EngineProperties open = new EngineProperties(true, "redis://x", "vsr", List.of(), "us-east-1",
-                List.of(" * "), 3, 20, 0, 0, Duration.ofHours(3));
+                List.of(" * "), 3, 20, 0, 0, 10, 0, Duration.ofHours(3));
         assertTrue(open.openToAll());
         assertTrue(open.isAllowed("someone-else"));
         assertFalse(open.isAllowed(" "));

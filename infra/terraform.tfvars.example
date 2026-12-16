@@ -1,7 +1,7 @@
 # Copy this file to terraform.tfvars and fill in your values
 # terraform.tfvars is gitignored to prevent committing secrets
 
-aws_region   = "us-east-1"
+aws_region   = "us-east-2"
 environment  = "production"
 project_name = "vsrecorder"
 

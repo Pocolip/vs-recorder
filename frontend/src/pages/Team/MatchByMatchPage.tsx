@@ -6,7 +6,18 @@ import BestOf3Card from "../../components/team/BestOf3Card";
 import TagInput from "../../components/form/TagInput";
 import * as matchService from "../../services/matchService";
 import { getOpponentPokemonFromReplay } from "../../utils/pokemonNameUtils";
-import type { Match } from "../../types";
+import GradeButton from "../../components/grade/GradeButton";
+import GradeModal from "../../components/modals/GradeModal";
+import { useReplayGrades } from "../../hooks/useReplayGrades";
+import { hasOpenTeamSheets } from "../../utils/gradeUtils";
+import type { Match, Replay } from "../../types";
+
+/** A set's games in order: by game number (unnumbered last), then as added. As the backend sends them. */
+function gamesInOrder(match: Match): Replay[] {
+  return [...(match.replays ?? [])].sort(
+    (a, b) => (a.gameNumber ?? Number.MAX_SAFE_INTEGER) - (b.gameNumber ?? Number.MAX_SAFE_INTEGER) || a.id - b.id,
+  );
+}
 
 export default function MatchByMatchPage() {
   const { team } = useActiveTeam();
@@ -17,6 +28,8 @@ export default function MatchByMatchPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTags, setSearchTags] = useState<string[]>([]);
+  const grades = useReplayGrades(teamId);
+  const [gradingMatch, setGradingMatch] = useState<Match | null>(null);
 
   const filteredMatches = useMemo(() => {
     if (searchTags.length === 0) return matches;
@@ -176,11 +189,38 @@ export default function MatchByMatchPage() {
               match={match}
               onUpdateNotes={handleUpdateMatchNotes}
               onUpdateTags={handleUpdateMatchTags}
+              gradeSlot={
+                <GradeButton
+                  status={grades.status}
+                  grade={grades.byMatch.get(match.id)}
+                  label="Grade set"
+                  unavailableReason={
+                    (match.replays?.length ?? 0) === 0
+                      ? "This match has no replays."
+                      : match.replays.every(hasOpenTeamSheets)
+                        ? null
+                        : "Every game of the set needs open team sheets to be graded."
+                  }
+                  onOpen={() => setGradingMatch(match)}
+                />
+              }
             />
           ))}
         </div>
       )}
     </div>
+      {team && gradingMatch && (
+        <GradeModal
+          isOpen
+          onClose={() => setGradingMatch(null)}
+          teamId={team.id}
+          target={{ matchId: gradingMatch.id }}
+          replays={gamesInOrder(gradingMatch)}
+          status={grades.status}
+          onChanged={grades.refresh}
+          title={`Set grade: vs ${gradingMatch.opponent || "Unknown Opponent"}`}
+        />
+      )}
     </>
   );
 }

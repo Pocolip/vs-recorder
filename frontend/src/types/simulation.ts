@@ -181,3 +181,171 @@ export interface PlanSubmitResponse {
   outcomes: PlanSubmitOutcome[];
   status: PlanStatus;
 }
+
+// ==================== Replay grading (backend GradeDTO, engine grade.schema.json) ====================
+
+/** A grade job: no depth. */
+export type GradeJob = Omit<SimulationJob, "depth"> & { depth?: null };
+
+/** outside: under 2% of the engine's mix. costly: lost 0.05 or more. hidden: a Pokémon didn't act. */
+export type GradeFlag = "outside" | "costly" | "hidden";
+
+/** TEAM: the team's paste changed. REPLAYS: a set's replays changed. MODEL: a newer engine model. */
+export type GradeStaleReason = "TEAM" | "REPLAYS" | "MODEL";
+
+export interface GradeOption {
+  choice: string;
+  weight: number;
+  winProbability: number;
+}
+
+/** One turn the user chose for. Probabilities, weights and lost are 0-1. */
+export interface GradeDecision {
+  turn: number;
+  /** The index of the turn's |turn| line in log.split("\n"). */
+  line: number;
+  choice: string;
+  /** Its share of the engine's mix. */
+  weight: number;
+  winProbability: number;
+  mixWinProbability: number;
+  /** Win probability lost against the engine's mix. */
+  lost: number;
+  flags: GradeFlag[];
+  top: GradeOption[];
+  protects: number | null;
+  engineProtects: number | null;
+}
+
+export interface GradeUngraded {
+  turn: number;
+  line: number;
+  reason: string;
+}
+
+export interface GradePreviewOption {
+  lead: string[];
+  back: string[];
+  weight: number;
+}
+
+export interface GradePreview {
+  leads: string[];
+  back: string[];
+  /** The engine's guess for backs that never came in. */
+  backsGuessed: string[];
+  /** The whole bring's share of the mix; null when a back never came in. */
+  weight: number | null;
+  leadWeight: number | null;
+  winProbability: number | null;
+  mixWinProbability: number | null;
+  lost: number | null;
+  flags: GradeFlag[];
+  top: GradePreviewOption[];
+  opponentTop: GradePreviewOption[];
+}
+
+export interface GradeGameSummary {
+  decisions: number;
+  ungraded: number;
+  outside: number;
+  costly: number;
+  lost: number;
+  protects: number;
+  engineProtects: number;
+}
+
+export type GradeGameStatus = "graded" | "partial" | "failed";
+
+export interface GradeGame {
+  /** The replay's Showdown id. */
+  replayId: string;
+  status: GradeGameStatus;
+  error: { code: string; message: string } | null;
+  player: string | null;
+  side: string | null;
+  opponent: { name: string; species: string[] } | null;
+  result: string | null;
+  preview: GradePreview | null;
+  decisions: GradeDecision[];
+  ungraded: GradeUngraded[];
+  summary: GradeGameSummary | null;
+}
+
+export interface GradeSetLead {
+  game: number;
+  leads: string[];
+  leadWeight: number | null;
+  flags: GradeFlag[];
+}
+
+export interface GradeCostly {
+  game: number;
+  turn: number;
+  line: number;
+  choice: string;
+  lost: number;
+}
+
+export interface GradeSet {
+  leads: GradeSetLead[];
+  costliest: GradeCostly[];
+}
+
+/** A grade in brief. */
+export interface GradeInfo {
+  jobId: string;
+  /** "partial" (a set's games so far) or "complete". */
+  status: string;
+  stale: boolean;
+  staleReason: GradeStaleReason | null;
+  games: number;
+  gamesDone: number;
+  decisions: number;
+  outside: number;
+  costly: number;
+  lost: number;
+  createdAt: string | null;
+}
+
+export interface GradeGameView {
+  /** The VS Recorder replay graded; null if it's no longer on the team. */
+  replayId: number | null;
+  /** For a failed game. */
+  errorMessage: string | null;
+  grade: GradeGame;
+}
+
+/** One replay's or match's grade in full. */
+export interface GradeView {
+  replayId: number | null;
+  matchId: number | null;
+  job: GradeJob | null;
+  info: GradeInfo | null;
+  /** The replays graded (or the target's, with no grade yet), in game order. */
+  replayIds: number[];
+  games: GradeGameView[];
+  set: GradeSet | null;
+  model: string | null;
+}
+
+export interface GradeTargetStatus {
+  replayId: number | null;
+  matchId: number | null;
+  job: GradeJob | null;
+  result: GradeInfo | null;
+}
+
+export interface GradeStatus {
+  enabled: boolean;
+  canRun: boolean;
+  runBlockedReason: string | null;
+  runsLeftToday: number | null;
+  openToAll?: boolean;
+  replays: GradeTargetStatus[];
+  matches: GradeTargetStatus[];
+  queue?: EngineQueue | null;
+}
+
+/** Grade one replay, or a match's replays as a set. */
+export type GradeTarget = { replayId: number; matchId?: undefined } | { matchId: number; replayId?: undefined };
