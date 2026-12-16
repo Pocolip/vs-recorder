@@ -1,0 +1,1162 @@
+{
+  "schema_version": 1,
+  "kind": "grade",
+  "job_id": "00000000-0000-0000-0000-000000000000",
+  "regulation": "gen9championsvgc2026regmc",
+  "team": [
+    "Sneasler",
+    "Basculegion",
+    "Whimsicott",
+    "Garchomp",
+    "Charizard",
+    "Kingambit"
+  ],
+  "status": "complete",
+  "games": [
+    {
+      "replayId": "gen9championsvgc2026regmcbo3-sample-1",
+      "player": "user",
+      "side": "p2",
+      "opponent": {
+        "name": "opponent",
+        "species": [
+          "Sinistcha",
+          "Tyranitar",
+          "Excadrill",
+          "Staraptor",
+          "Gholdengo",
+          "Milotic"
+        ]
+      },
+      "result": "win",
+      "status": "graded",
+      "preview": {
+        "leads": [
+          "Whimsicott",
+          "Kingambit"
+        ],
+        "back": [
+          "Basculegion",
+          "Charizard"
+        ],
+        "backsGuessed": [],
+        "weight": 0,
+        "leadWeight": 0.1165,
+        "winProbability": 0.4336,
+        "mixWinProbability": 0.5535,
+        "lost": 0.12,
+        "flags": [
+          "outside",
+          "costly"
+        ],
+        "top": [
+          {
+            "lead": [
+              "Sneasler",
+              "Kingambit"
+            ],
+            "back": [
+              "Basculegion",
+              "Whimsicott"
+            ],
+            "weight": 0.3847
+          },
+          {
+            "lead": [
+              "Sneasler",
+              "Charizard"
+            ],
+            "back": [
+              "Basculegion",
+              "Kingambit"
+            ],
+            "weight": 0.3189
+          },
+          {
+            "lead": [
+              "Charizard",
+              "Kingambit"
+            ],
+            "back": [
+              "Basculegion",
+              "Whimsicott"
+            ],
+            "weight": 0.1376
+          }
+        ],
+        "opponentTop": [
+          {
+            "lead": [
+              "Tyranitar",
+              "Excadrill"
+            ],
+            "back": [
+              "Staraptor",
+              "Milotic"
+            ],
+            "weight": 0.3572
+          },
+          {
+            "lead": [
+              "Excadrill",
+              "Milotic"
+            ],
+            "back": [
+              "Tyranitar",
+              "Staraptor"
+            ],
+            "weight": 0.2017
+          },
+          {
+            "lead": [
+              "Excadrill",
+              "Staraptor"
+            ],
+            "back": [
+              "Sinistcha",
+              "Tyranitar"
+            ],
+            "weight": 0.2015
+          }
+        ],
+        "verified": false
+      },
+      "decisions": [
+        {
+          "turn": 1,
+          "line": 46,
+          "choice": "Whimsicott: Moonblast → their Staraptor + Kingambit: switch to Basculegion",
+          "weight": 0,
+          "winProbability": 0.5492,
+          "mixWinProbability": 0.7114,
+          "lost": 0.1622,
+          "flags": [
+            "outside",
+            "costly"
+          ],
+          "top": [
+            {
+              "choice": "Whimsicott: Protect + Kingambit: Sucker Punch → their Milotic",
+              "weight": 0.9151,
+              "winProbability": 0.7117
+            },
+            {
+              "choice": "Whimsicott: Protect + Kingambit: Kowtow Cleave → their Milotic",
+              "weight": 0.0834,
+              "winProbability": 0.709
+            },
+            {
+              "choice": "Whimsicott: Moonblast → their Staraptor + Kingambit: Sucker Punch → their Milotic",
+              "weight": 0.0011,
+              "winProbability": 0.6528
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.9985
+        },
+        {
+          "turn": 2,
+          "line": 62,
+          "choice": "Whimsicott: Moonblast → their Staraptor + Basculegion: Wave Crash → their Milotic",
+          "weight": 0.8715,
+          "winProbability": 0.8412,
+          "mixWinProbability": 0.8397,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Whimsicott: Moonblast → their Staraptor + Basculegion: Wave Crash → their Milotic",
+              "weight": 0.8715,
+              "winProbability": 0.8412
+            },
+            {
+              "choice": "Whimsicott: Moonblast → their Staraptor + Basculegion: Last Respects → their Milotic",
+              "weight": 0.0794,
+              "winProbability": 0.8393
+            },
+            {
+              "choice": "Whimsicott: Protect + Basculegion: Protect",
+              "weight": 0.0297,
+              "winProbability": 0.8109
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.0645
+        },
+        {
+          "turn": 3,
+          "line": 85,
+          "choice": "Whimsicott: Tailwind + Basculegion: Aqua Jet → their Staraptor",
+          "weight": 0.7424,
+          "winProbability": 0.8601,
+          "mixWinProbability": 0.8657,
+          "lost": 0.0056,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Whimsicott: Tailwind + Basculegion: Aqua Jet → their Staraptor",
+              "weight": 0.7424,
+              "winProbability": 0.8601
+            },
+            {
+              "choice": "Whimsicott: switch to Kingambit + Basculegion: Aqua Jet → their Staraptor",
+              "weight": 0.2376,
+              "winProbability": 0.8828
+            },
+            {
+              "choice": "Whimsicott: Protect + Basculegion: Aqua Jet → their Staraptor",
+              "weight": 0.02,
+              "winProbability": 0.8683
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.02
+        },
+        {
+          "turn": 4,
+          "line": 107,
+          "choice": "Kingambit: Iron Head → their Tyranitar + Basculegion: Last Respects → their Milotic",
+          "weight": 0.1157,
+          "winProbability": 0.9407,
+          "mixWinProbability": 0.9225,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Kingambit: Low Kick → their Tyranitar + Basculegion: Last Respects → their Milotic",
+              "weight": 0.4266,
+              "winProbability": 0.939
+            },
+            {
+              "choice": "Kingambit: Kowtow Cleave → their Milotic + Basculegion: Wave Crash → their Tyranitar",
+              "weight": 0.4011,
+              "winProbability": 0.9025
+            },
+            {
+              "choice": "Kingambit: Iron Head → their Tyranitar + Basculegion: Last Respects → their Milotic",
+              "weight": 0.1157,
+              "winProbability": 0.9407
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.0013
+        },
+        {
+          "turn": 5,
+          "line": 126,
+          "choice": "Kingambit: Sucker Punch → their Excadrill + Basculegion: Aqua Jet → their Staraptor",
+          "weight": 0.4544,
+          "winProbability": 0.9797,
+          "mixWinProbability": 0.9867,
+          "lost": 0.007,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Kingambit: Sucker Punch → their Excadrill + Basculegion: Aqua Jet → their Staraptor",
+              "weight": 0.4544,
+              "winProbability": 0.9797
+            },
+            {
+              "choice": "Kingambit: Sucker Punch → their Excadrill + Basculegion: Aqua Jet → their Excadrill",
+              "weight": 0.4137,
+              "winProbability": 0.9943
+            },
+            {
+              "choice": "Kingambit: Sucker Punch → their Staraptor + Basculegion: Aqua Jet → their Excadrill",
+              "weight": 0.0733,
+              "winProbability": 0.9861
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.0194
+        },
+        {
+          "turn": 6,
+          "line": 146,
+          "choice": "Kingambit: Sucker Punch → their Staraptor + Charizard: Mega Evolve, Heat Wave",
+          "weight": 0.1128,
+          "winProbability": 0.986,
+          "mixWinProbability": 0.9824,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Kingambit: Sucker Punch → their Excadrill + Charizard: Mega Evolve, Weather Ball → their Staraptor",
+              "weight": 0.5231,
+              "winProbability": 0.9813
+            },
+            {
+              "choice": "Kingambit: Sucker Punch → their Excadrill + Charizard: Mega Evolve, Heat Wave",
+              "weight": 0.3142,
+              "winProbability": 0.9828
+            },
+            {
+              "choice": "Kingambit: Sucker Punch → their Staraptor + Charizard: Mega Evolve, Heat Wave",
+              "weight": 0.1128,
+              "winProbability": 0.986
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0
+        }
+      ],
+      "ungraded": [],
+      "summary": {
+        "decisions": 6,
+        "ungraded": 0,
+        "outside": 1,
+        "costly": 1,
+        "lost": 0.1748,
+        "protects": 0,
+        "engineProtects": 1.1037
+      },
+      "rebuild": {
+        "segments": 7,
+        "unmatched": 0,
+        "turns": 6
+      }
+    },
+    {
+      "replayId": "gen9championsvgc2026regmcbo3-sample-2",
+      "player": "user",
+      "side": "p2",
+      "opponent": {
+        "name": "opponent",
+        "species": [
+          "Sinistcha",
+          "Tyranitar",
+          "Excadrill",
+          "Staraptor",
+          "Gholdengo",
+          "Milotic"
+        ]
+      },
+      "result": "loss",
+      "status": "graded",
+      "preview": {
+        "leads": [
+          "Sneasler",
+          "Whimsicott"
+        ],
+        "back": [
+          "Charizard",
+          "Basculegion"
+        ],
+        "backsGuessed": [],
+        "weight": 0,
+        "leadWeight": 0,
+        "winProbability": 0.5562,
+        "mixWinProbability": 0.5535,
+        "lost": 0,
+        "flags": [
+          "outside"
+        ],
+        "top": [
+          {
+            "lead": [
+              "Sneasler",
+              "Kingambit"
+            ],
+            "back": [
+              "Basculegion",
+              "Whimsicott"
+            ],
+            "weight": 0.3847
+          },
+          {
+            "lead": [
+              "Sneasler",
+              "Charizard"
+            ],
+            "back": [
+              "Basculegion",
+              "Kingambit"
+            ],
+            "weight": 0.3189
+          },
+          {
+            "lead": [
+              "Charizard",
+              "Kingambit"
+            ],
+            "back": [
+              "Basculegion",
+              "Whimsicott"
+            ],
+            "weight": 0.1376
+          }
+        ],
+        "opponentTop": [
+          {
+            "lead": [
+              "Tyranitar",
+              "Excadrill"
+            ],
+            "back": [
+              "Staraptor",
+              "Milotic"
+            ],
+            "weight": 0.3572
+          },
+          {
+            "lead": [
+              "Excadrill",
+              "Milotic"
+            ],
+            "back": [
+              "Tyranitar",
+              "Staraptor"
+            ],
+            "weight": 0.2017
+          },
+          {
+            "lead": [
+              "Excadrill",
+              "Staraptor"
+            ],
+            "back": [
+              "Sinistcha",
+              "Tyranitar"
+            ],
+            "weight": 0.2015
+          }
+        ],
+        "verified": false
+      },
+      "decisions": [
+        {
+          "turn": 1,
+          "line": 45,
+          "choice": "Sneasler: Dire Claw → their Staraptor + Whimsicott: Moonblast → their Staraptor",
+          "weight": 0.0031,
+          "winProbability": 0.6917,
+          "mixWinProbability": 0.7838,
+          "lost": 0.0921,
+          "flags": [
+            "outside",
+            "costly"
+          ],
+          "top": [
+            {
+              "choice": "Sneasler: Close Combat → their Staraptor + Whimsicott: Moonblast → their Staraptor",
+              "weight": 0.9969,
+              "winProbability": 0.7841
+            },
+            {
+              "choice": "Sneasler: Dire Claw → their Staraptor + Whimsicott: Moonblast → their Staraptor",
+              "weight": 0.0031,
+              "winProbability": 0.6917
+            },
+            {
+              "choice": "Sneasler: Protect + Whimsicott: Moonblast → their Staraptor",
+              "weight": 0,
+              "winProbability": 0.5862
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0
+        },
+        {
+          "turn": 2,
+          "line": 68,
+          "choice": "Sneasler: Close Combat → their Excadrill + Whimsicott: Moonblast → their Excadrill",
+          "weight": 0,
+          "winProbability": 0.8195,
+          "mixWinProbability": 0.8727,
+          "lost": 0.0533,
+          "flags": [
+            "outside",
+            "costly"
+          ],
+          "top": [
+            {
+              "choice": "Sneasler: switch to Charizard + Whimsicott: Protect",
+              "weight": 0.551,
+              "winProbability": 0.8802
+            },
+            {
+              "choice": "Sneasler: Protect + Whimsicott: switch to Charizard",
+              "weight": 0.2965,
+              "winProbability": 0.8738
+            },
+            {
+              "choice": "Sneasler: Protect + Whimsicott: Protect",
+              "weight": 0.0929,
+              "winProbability": 0.8573
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 1.0744
+        },
+        {
+          "turn": 3,
+          "line": 85,
+          "choice": "Sneasler: Close Combat → their Excadrill + Whimsicott: Encore → their Excadrill",
+          "weight": 0.9575,
+          "winProbability": 0.8405,
+          "mixWinProbability": 0.8387,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Sneasler: Close Combat → their Excadrill + Whimsicott: Encore → their Excadrill",
+              "weight": 0.9575,
+              "winProbability": 0.8405
+            },
+            {
+              "choice": "Sneasler: Protect + Whimsicott: Tailwind",
+              "weight": 0.0408,
+              "winProbability": 0.7977
+            },
+            {
+              "choice": "Sneasler: Protect + Whimsicott: switch to Charizard",
+              "weight": 0.0007,
+              "winProbability": 0.8224
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.0425
+        },
+        {
+          "turn": 4,
+          "line": 107,
+          "choice": "Sneasler: switch to Charizard + Whimsicott: Protect",
+          "weight": 0.0004,
+          "winProbability": 0.8911,
+          "mixWinProbability": 0.8179,
+          "lost": 0,
+          "flags": [
+            "outside"
+          ],
+          "top": [
+            {
+              "choice": "Sneasler: Close Combat → their Excadrill + Whimsicott: Tailwind",
+              "weight": 0.8221,
+              "winProbability": 0.8104
+            },
+            {
+              "choice": "Sneasler: Close Combat → their Excadrill + Whimsicott: Protect",
+              "weight": 0.1052,
+              "winProbability": 0.8454
+            },
+            {
+              "choice": "Sneasler: switch to Basculegion + Whimsicott: Tailwind",
+              "weight": 0.0358,
+              "winProbability": 0.8794
+            }
+          ],
+          "protects": 1,
+          "engineProtects": 0.1064
+        },
+        {
+          "turn": 5,
+          "line": 125,
+          "choice": "Charizard: Mega Evolve, Protect + Whimsicott: Tailwind",
+          "weight": 0.0019,
+          "winProbability": 0.6194,
+          "mixWinProbability": 0.6301,
+          "lost": 0.0107,
+          "flags": [
+            "outside"
+          ],
+          "top": [
+            {
+              "choice": "Charizard: Mega Evolve, Solar Beam → their Tyranitar + Whimsicott: Tailwind",
+              "weight": 0.9177,
+              "winProbability": 0.6296
+            },
+            {
+              "choice": "Charizard: Protect + Whimsicott: Tailwind",
+              "weight": 0.0804,
+              "winProbability": 0.6356
+            },
+            {
+              "choice": "Charizard: Mega Evolve, Protect + Whimsicott: Tailwind",
+              "weight": 0.0019,
+              "winProbability": 0.6194
+            }
+          ],
+          "protects": 1,
+          "engineProtects": 0.0823
+        },
+        {
+          "turn": 6,
+          "line": 151,
+          "choice": "Charizard: Solar Beam → their Milotic + Basculegion: Protect",
+          "weight": 0.0066,
+          "winProbability": 0.6649,
+          "mixWinProbability": 0.6231,
+          "lost": 0,
+          "flags": [
+            "outside"
+          ],
+          "top": [
+            {
+              "choice": "Charizard: Solar Beam → their Tyranitar + Basculegion: Wave Crash → their Tyranitar",
+              "weight": 0.9521,
+              "winProbability": 0.6231
+            },
+            {
+              "choice": "Charizard: Heat Wave + Basculegion: Wave Crash → their Tyranitar",
+              "weight": 0.0291,
+              "winProbability": 0.6118
+            },
+            {
+              "choice": "Charizard: Solar Beam → their Tyranitar + Basculegion: Protect",
+              "weight": 0.008,
+              "winProbability": 0.6327
+            }
+          ],
+          "protects": 1,
+          "engineProtects": 0.0146
+        },
+        {
+          "turn": 7,
+          "line": 172,
+          "choice": "Charizard: Solar Beam → their Tyranitar + Basculegion: Wave Crash → their Tyranitar",
+          "weight": 0.6173,
+          "winProbability": 0.4128,
+          "mixWinProbability": 0.4086,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Charizard: Solar Beam → their Tyranitar + Basculegion: Wave Crash → their Tyranitar",
+              "weight": 0.6173,
+              "winProbability": 0.4128
+            },
+            {
+              "choice": "Charizard: Weather Ball → their Tyranitar + Basculegion: Wave Crash → their Tyranitar",
+              "weight": 0.3549,
+              "winProbability": 0.4084
+            },
+            {
+              "choice": "Charizard: Heat Wave + Basculegion: Wave Crash → their Tyranitar",
+              "weight": 0.0202,
+              "winProbability": 0.2975
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.0022
+        },
+        {
+          "turn": 8,
+          "line": 201,
+          "choice": "Charizard: Solar Beam → their Milotic + Sneasler: Close Combat → their Excadrill",
+          "weight": 0.6476,
+          "winProbability": 0.621,
+          "mixWinProbability": 0.6202,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Charizard: Solar Beam → their Milotic + Sneasler: Close Combat → their Excadrill",
+              "weight": 0.6476,
+              "winProbability": 0.621
+            },
+            {
+              "choice": "Charizard: Solar Beam → their Milotic + Sneasler: Close Combat → their Milotic",
+              "weight": 0.31,
+              "winProbability": 0.6187
+            },
+            {
+              "choice": "Charizard: Solar Beam → their Milotic + Sneasler: Rock Tomb → their Excadrill",
+              "weight": 0.0194,
+              "winProbability": 0.6243
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0
+        },
+        {
+          "turn": 9,
+          "line": 219,
+          "choice": "Charizard: didn't act + Sneasler: Protect",
+          "weight": 0.2116,
+          "winProbability": 0.7664,
+          "mixWinProbability": 0.4557,
+          "lost": 0,
+          "flags": [
+            "hidden"
+          ],
+          "top": [
+            {
+              "choice": "Charizard: Solar Beam → their Milotic + Sneasler: Close Combat → their Excadrill",
+              "weight": 0.7874,
+              "winProbability": 0.3723
+            },
+            {
+              "choice": "Charizard: Solar Beam → their Milotic + Sneasler: Protect",
+              "weight": 0.2116,
+              "winProbability": 0.7664
+            },
+            {
+              "choice": "Charizard: Solar Beam → their Milotic + Sneasler: Rock Tomb → their Excadrill",
+              "weight": 0.0009,
+              "winProbability": 0.3687
+            }
+          ],
+          "protects": 1,
+          "engineProtects": 0.2116
+        },
+        {
+          "turn": 10,
+          "line": 235,
+          "choice": "Sneasler: Close Combat → their Milotic",
+          "weight": 1,
+          "winProbability": 0.5,
+          "mixWinProbability": 0.5,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Sneasler: Close Combat → their Excadrill",
+              "weight": 0.6979,
+              "winProbability": 0.5
+            },
+            {
+              "choice": "Sneasler: Rock Tomb → their Excadrill",
+              "weight": 0.1552,
+              "winProbability": 0.5
+            },
+            {
+              "choice": "Sneasler: Close Combat → their Milotic",
+              "weight": 0.0679,
+              "winProbability": 0.5
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.0635
+        }
+      ],
+      "ungraded": [],
+      "summary": {
+        "decisions": 10,
+        "ungraded": 0,
+        "outside": 5,
+        "costly": 2,
+        "lost": 0.1561,
+        "protects": 4,
+        "engineProtects": 1.5975
+      },
+      "rebuild": {
+        "segments": 11,
+        "unmatched": 0,
+        "turns": 10
+      }
+    },
+    {
+      "replayId": "gen9championsvgc2026regmcbo3-sample-3",
+      "player": "user",
+      "side": "p2",
+      "opponent": {
+        "name": "opponent",
+        "species": [
+          "Sinistcha",
+          "Tyranitar",
+          "Excadrill",
+          "Staraptor",
+          "Gholdengo",
+          "Milotic"
+        ]
+      },
+      "result": "win",
+      "status": "graded",
+      "preview": {
+        "leads": [
+          "Sneasler",
+          "Whimsicott"
+        ],
+        "back": [
+          "Charizard",
+          "Basculegion"
+        ],
+        "backsGuessed": [],
+        "weight": 0,
+        "leadWeight": 0,
+        "winProbability": 0.5562,
+        "mixWinProbability": 0.5535,
+        "lost": 0,
+        "flags": [
+          "outside"
+        ],
+        "top": [
+          {
+            "lead": [
+              "Sneasler",
+              "Kingambit"
+            ],
+            "back": [
+              "Basculegion",
+              "Whimsicott"
+            ],
+            "weight": 0.3847
+          },
+          {
+            "lead": [
+              "Sneasler",
+              "Charizard"
+            ],
+            "back": [
+              "Basculegion",
+              "Kingambit"
+            ],
+            "weight": 0.3189
+          },
+          {
+            "lead": [
+              "Charizard",
+              "Kingambit"
+            ],
+            "back": [
+              "Basculegion",
+              "Whimsicott"
+            ],
+            "weight": 0.1376
+          }
+        ],
+        "opponentTop": [
+          {
+            "lead": [
+              "Tyranitar",
+              "Excadrill"
+            ],
+            "back": [
+              "Staraptor",
+              "Milotic"
+            ],
+            "weight": 0.3572
+          },
+          {
+            "lead": [
+              "Excadrill",
+              "Milotic"
+            ],
+            "back": [
+              "Tyranitar",
+              "Staraptor"
+            ],
+            "weight": 0.2017
+          },
+          {
+            "lead": [
+              "Excadrill",
+              "Staraptor"
+            ],
+            "back": [
+              "Sinistcha",
+              "Tyranitar"
+            ],
+            "weight": 0.2015
+          }
+        ],
+        "verified": false
+      },
+      "decisions": [
+        {
+          "turn": 1,
+          "line": 40,
+          "choice": "Sneasler: switch to Charizard + Whimsicott: Protect",
+          "weight": 0.9008,
+          "winProbability": 0.6526,
+          "mixWinProbability": 0.6516,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Sneasler: switch to Charizard + Whimsicott: Protect",
+              "weight": 0.9008,
+              "winProbability": 0.6526
+            },
+            {
+              "choice": "Sneasler: Protect + Whimsicott: switch to Charizard",
+              "weight": 0.0969,
+              "winProbability": 0.6432
+            },
+            {
+              "choice": "Sneasler: switch to Charizard + Whimsicott: Tailwind",
+              "weight": 0.0023,
+              "winProbability": 0.627
+            }
+          ],
+          "protects": 1,
+          "engineProtects": 0.9977
+        },
+        {
+          "turn": 2,
+          "line": 52,
+          "choice": "Charizard: Mega Evolve, Heat Wave + Whimsicott: Encore → their Milotic",
+          "weight": 0.0281,
+          "winProbability": 0.811,
+          "mixWinProbability": 0.8885,
+          "lost": 0.0775,
+          "flags": [
+            "costly"
+          ],
+          "top": [
+            {
+              "choice": "Charizard: Mega Evolve, Heat Wave + Whimsicott: Moonblast → their Milotic",
+              "weight": 0.9663,
+              "winProbability": 0.8909
+            },
+            {
+              "choice": "Charizard: Mega Evolve, Heat Wave + Whimsicott: Encore → their Milotic",
+              "weight": 0.0281,
+              "winProbability": 0.811
+            },
+            {
+              "choice": "Charizard: Mega Evolve, Heat Wave + Whimsicott: switch to Sneasler",
+              "weight": 0.0052,
+              "winProbability": 0.865
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0
+        },
+        {
+          "turn": 3,
+          "line": 71,
+          "choice": "Charizard: switch to Sneasler + Whimsicott: Moonblast → their Tyranitar",
+          "weight": 0.9954,
+          "winProbability": 0.5554,
+          "mixWinProbability": 0.5552,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Charizard: switch to Sneasler + Whimsicott: Moonblast → their Tyranitar",
+              "weight": 0.9954,
+              "winProbability": 0.5554
+            },
+            {
+              "choice": "Charizard: Protect + Whimsicott: Moonblast → their Tyranitar",
+              "weight": 0.0041,
+              "winProbability": 0.5083
+            },
+            {
+              "choice": "Charizard: switch to Sneasler + Whimsicott: Protect",
+              "weight": 0.0003,
+              "winProbability": 0.5262
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.0044
+        },
+        {
+          "turn": 4,
+          "line": 96,
+          "choice": "Charizard: Protect + Whimsicott: Moonblast → their Tyranitar",
+          "weight": 0,
+          "winProbability": 0.179,
+          "mixWinProbability": 0.6419,
+          "lost": 0.4628,
+          "flags": [
+            "outside",
+            "costly"
+          ],
+          "top": [
+            {
+              "choice": "Charizard: Heat Wave + Whimsicott: Tailwind",
+              "weight": 0.9885,
+              "winProbability": 0.642
+            },
+            {
+              "choice": "Charizard: Weather Ball → their Gholdengo + Whimsicott: Tailwind",
+              "weight": 0.0115,
+              "winProbability": 0.6329
+            },
+            {
+              "choice": "Charizard: Heat Wave + Whimsicott: Moonblast → their Tyranitar",
+              "weight": 0,
+              "winProbability": 0.5116
+            }
+          ],
+          "protects": 1,
+          "engineProtects": 0
+        },
+        {
+          "turn": 5,
+          "line": 116,
+          "choice": "Charizard: Heat Wave + Whimsicott: Tailwind",
+          "weight": 0.9161,
+          "winProbability": 0.8652,
+          "mixWinProbability": 0.8657,
+          "lost": 0.0005,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Charizard: Heat Wave + Whimsicott: Tailwind",
+              "weight": 0.9161,
+              "winProbability": 0.8652
+            },
+            {
+              "choice": "Charizard: Weather Ball → their Gholdengo + Whimsicott: Tailwind",
+              "weight": 0.0809,
+              "winProbability": 0.8693
+            },
+            {
+              "choice": "Charizard: Heat Wave + Whimsicott: Protect",
+              "weight": 0.0029,
+              "winProbability": 0.9302
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.0029
+        },
+        {
+          "turn": 6,
+          "line": 133,
+          "choice": "Charizard: Weather Ball → their Gholdengo + Whimsicott: switch to Basculegion",
+          "weight": 0.6415,
+          "winProbability": 0.9483,
+          "mixWinProbability": 0.9414,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Charizard: Weather Ball → their Gholdengo + Whimsicott: switch to Basculegion",
+              "weight": 0.6415,
+              "winProbability": 0.9483
+            },
+            {
+              "choice": "Charizard: Heat Wave + Whimsicott: switch to Basculegion",
+              "weight": 0.3543,
+              "winProbability": 0.9303
+            },
+            {
+              "choice": "Charizard: Heat Wave + Whimsicott: Moonblast → their Milotic",
+              "weight": 0.0024,
+              "winProbability": 0.8205
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0.0006
+        },
+        {
+          "turn": 7,
+          "line": 147,
+          "choice": "Charizard: Heat Wave + Basculegion: Last Respects → their Milotic",
+          "weight": 0.566,
+          "winProbability": 0.9607,
+          "mixWinProbability": 0.9571,
+          "lost": 0,
+          "flags": [],
+          "top": [
+            {
+              "choice": "Charizard: Heat Wave + Basculegion: Last Respects → their Milotic",
+              "weight": 0.566,
+              "winProbability": 0.9607
+            },
+            {
+              "choice": "Charizard: Weather Ball → their Gholdengo + Basculegion: Last Respects → their Milotic",
+              "weight": 0.4196,
+              "winProbability": 0.9527
+            },
+            {
+              "choice": "Charizard: Heat Wave + Basculegion: Last Respects → their Gholdengo",
+              "weight": 0.0143,
+              "winProbability": 0.9467
+            }
+          ],
+          "protects": 0,
+          "engineProtects": 0
+        }
+      ],
+      "ungraded": [],
+      "summary": {
+        "decisions": 7,
+        "ungraded": 0,
+        "outside": 1,
+        "costly": 2,
+        "lost": 0.5408,
+        "protects": 2,
+        "engineProtects": 1.0056
+      },
+      "rebuild": {
+        "segments": 9,
+        "unmatched": 1,
+        "turns": 8
+      }
+    }
+  ],
+  "provenance": {
+    "model": "run26-latest-7b58dee0-v2-63eb48b2c8a8",
+    "pool_snapshot": "2026-11-29b",
+    "created": "2026-12-14T02:08:01+00:00"
+  },
+  "set": {
+    "leads": [
+      {
+        "game": 1,
+        "leads": [
+          "Whimsicott",
+          "Kingambit"
+        ],
+        "leadWeight": 0.1165,
+        "flags": [
+          "outside",
+          "costly"
+        ]
+      },
+      {
+        "game": 2,
+        "leads": [
+          "Sneasler",
+          "Whimsicott"
+        ],
+        "leadWeight": 0,
+        "flags": [
+          "outside"
+        ]
+      },
+      {
+        "game": 3,
+        "leads": [
+          "Sneasler",
+          "Whimsicott"
+        ],
+        "leadWeight": 0,
+        "flags": [
+          "outside"
+        ]
+      }
+    ],
+    "costliest": [
+      {
+        "game": 3,
+        "turn": 4,
+        "line": 96,
+        "choice": "Charizard: Protect + Whimsicott: Moonblast → their Tyranitar",
+        "lost": 0.4628
+      },
+      {
+        "game": 1,
+        "turn": 1,
+        "line": 46,
+        "choice": "Whimsicott: Moonblast → their Staraptor + Kingambit: switch to Basculegion",
+        "lost": 0.1622
+      },
+      {
+        "game": 2,
+        "turn": 1,
+        "line": 45,
+        "choice": "Sneasler: Dire Claw → their Staraptor + Whimsicott: Moonblast → their Staraptor",
+        "lost": 0.0921
+      },
+      {
+        "game": 3,
+        "turn": 2,
+        "line": 52,
+        "choice": "Charizard: Mega Evolve, Heat Wave + Whimsicott: Encore → their Milotic",
+        "lost": 0.0775
+      },
+      {
+        "game": 2,
+        "turn": 2,
+        "line": 68,
+        "choice": "Sneasler: Close Combat → their Excadrill + Whimsicott: Moonblast → their Excadrill",
+        "lost": 0.0533
+      }
+    ]
+  }
+}

@@ -222,11 +222,13 @@ ENGINE_WORKER_INSTANCE_IDS=<the engine stack's worker_instance_ids output, comma
 ENGINE_ALLOWED_USERS=<comma-separated usernames allowed to run jobs, or * for everyone>
 ENGINE_DAILY_CAP=3                # Simulated analytics runs per user per UTC day
 ENGINE_PLAN_DAILY_CAP=20          # Matchup Planner plans per user per UTC day
+ENGINE_GRADE_DAILY_CAP=10         # replay grades per user per UTC day (a Bo3 set counts as one)
 ENGINE_GLOBAL_DAILY_CAP=0         # analytics runs per day across everyone (0: no limit)
 ENGINE_GLOBAL_PLAN_DAILY_CAP=0    # plans per day across everyone (0: no limit)
+ENGINE_GLOBAL_GRADE_DAILY_CAP=0   # grades per day across everyone (0: no limit)
 ```
 
-**Opening simulations to everyone:** set `ENGINE_ALLOWED_USERS=*`. Any signed-in user can then run jobs on teams they own. Set both global caps first: the per-user caps alone don't bound a day's GPU spend, and the engine stack's AWS budget only alerts. The global count isn't locked across users, so simultaneous submits can overshoot it by a job or two. To go back, restore the list of usernames. Each change takes effect when the backend is recreated (`docker-compose -f docker-compose.prod.yml up -d backend`). A new setting only reaches the container once the server's copy of `docker-compose.prod.yml` passes it, so copy that file over after pulling a change to it.
+**Opening simulations to everyone:** set `ENGINE_ALLOWED_USERS=*`. Any signed-in user can then run jobs on teams they own. Set the global caps first: the per-user caps alone don't bound a day's GPU spend, and the engine stack's AWS budget only alerts. The global count isn't locked across users, so simultaneous submits can overshoot it by a job or two. To go back, restore the list of usernames. Each change takes effect when the backend is recreated (`docker-compose -f docker-compose.prod.yml up -d backend`). A new setting only reaches the container once the server's copy of `docker-compose.prod.yml` passes it, so copy that file over after pulling a change to it.
 
 Start the queue, or restart it after changing its password, with
 `docker-compose -f docker-compose.prod.yml up -d engine-queue`, then recreate the

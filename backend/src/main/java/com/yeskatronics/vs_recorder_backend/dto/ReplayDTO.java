@@ -177,6 +177,8 @@ public class ReplayDTO {
         private Boolean reviewed;
         private LocalDateTime createdAt;
         private BattleData battleData;
+        /** The log shows both sides' team sheets ({@code |showteam|}), so the engine can grade it. */
+        private boolean openTeamSheets;
     }
 
     /**

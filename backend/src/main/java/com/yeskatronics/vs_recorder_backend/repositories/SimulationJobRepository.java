@@ -20,9 +20,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Team-level queries take a {@link Kind}: a team has SIMULATE jobs (the analytics) and
- * PLAN jobs (one series per Matchup Planner entry), followed separately. The poller's
- * queries cover both.
+ * Team-level queries take a {@link Kind}: a team has SIMULATE jobs (the analytics), PLAN
+ * jobs (one series per Matchup Planner entry) and GRADE jobs (one series per replay or
+ * Bo3 match), followed separately. The poller's queries cover every kind.
  */
 @Repository
 public interface SimulationJobRepository extends JpaRepository<SimulationJob, UUID> {
@@ -50,6 +50,27 @@ public interface SimulationJobRepository extends JpaRepository<SimulationJob, UU
     Optional<SimulationJob> findFirstByTeamIdAndKindAndStatusOrderByCreatedAtDesc(Long teamId, Kind kind, Status status);
 
     boolean existsByTeamIdAndKindAndStatusIn(Long teamId, Kind kind, Collection<Status> statuses);
+
+    // ==================== Grades (one series of jobs per replay or match) ====================
+
+    /** Every grade job of the team, newest first, for the replays and matches pages. */
+    List<SimulationJob> findByTeamIdAndKindOrderByCreatedAtDesc(Long teamId, Kind kind);
+
+    /** The replay's grade jobs (of that replay alone, not of its match), newest first. */
+    List<SimulationJob> findByReplayIdOrderByCreatedAtDesc(Long replayId);
+
+    /** The match's grade jobs, newest first. */
+    List<SimulationJob> findByMatchIdOrderByCreatedAtDesc(Long matchId);
+
+    @Query("select j.id from SimulationJob j where j.replay.id = :replayId order by j.createdAt desc")
+    List<UUID> findIdsByReplayNewestFirst(@Param("replayId") Long replayId, Pageable pageable);
+
+    @Query("select j.id from SimulationJob j where j.match.id = :matchId order by j.createdAt desc")
+    List<UUID> findIdsByMatchNewestFirst(@Param("matchId") Long matchId, Pageable pageable);
+
+    boolean existsByReplayIdAndStatusIn(Long replayId, Collection<Status> statuses);
+
+    boolean existsByMatchIdAndStatusIn(Long matchId, Collection<Status> statuses);
 
     // ==================== Plans (one series of jobs per Matchup Planner entry) ====================
 
@@ -91,6 +112,8 @@ public interface SimulationJobRepository extends JpaRepository<SimulationJob, UU
         UUID getId();
         Kind getKind();
         Depth getDepth();
+        /** GRADE only: the replays sent. */
+        Integer getGradeGames();
         Instant getCreatedAt();
         Instant getStartedAt();
         boolean isCancelRequested();
@@ -103,6 +126,8 @@ public interface SimulationJobRepository extends JpaRepository<SimulationJob, UU
     interface RunTime {
         Instant getStartedAt();
         Instant getFinishedAt();
+        /** GRADE only: the replays it graded. */
+        Integer getGradeGames();
     }
 
     /** Recent complete runs of a simulation depth that were seen start (page for how many). */
@@ -136,13 +161,15 @@ public interface SimulationJobRepository extends JpaRepository<SimulationJob, UU
     long countByKindAndCreatedAtAfter(Kind kind, Instant since);
 
     /**
-     * Finished jobs of deleted teams (or, for plans, deleted entries) created before
-     * {@code before}, once Redis is clean. Recent ones stay: the daily caps count them.
+     * Finished jobs of deleted teams (or, for plans, deleted entries; for grades, deleted
+     * replays or matches) created before {@code before}, once Redis is clean. Recent ones
+     * stay: the daily caps count them.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("delete from SimulationJob j where (j.team is null or (j.kind = :plan and j.gamePlanTeam is null))"
+    @Query("delete from SimulationJob j where (j.team is null or (j.kind = :plan and j.gamePlanTeam is null)"
+            + " or (j.kind = :grade and j.replay is null and j.match is null))"
             + " and j.cleanupPending = false and j.reconcilePending = false"
             + " and j.status not in :unfinished and j.createdAt < :before")
     int deleteOrphaned(@Param("unfinished") Collection<Status> unfinished, @Param("plan") Kind plan,
-                       @Param("before") Instant before);
+                       @Param("grade") Kind grade, @Param("before") Instant before);
 }

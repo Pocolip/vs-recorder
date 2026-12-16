@@ -23,7 +23,8 @@ import java.util.*;
  * The engine has one worker that runs one job at a time, oldest first, and powers off
  * a few minutes after its last job. So a job waits for the start-up (when nothing is
  * running) plus what's left of every job ahead of it. Each kind of job is assumed to
- * take its median measured run time, or a default until enough runs are measured.
+ * take its median measured run time, or a default until enough runs are measured. A
+ * grade's time is per replay graded, since a Bo3 set takes about three times a game's.
  *
  * Polls see a job start and finish to within a minute, which is plenty for this.
  */
@@ -36,6 +37,8 @@ public class EngineQueueEstimator {
     static final Duration DEFAULT_QUICK = Duration.ofMinutes(15);
     static final Duration DEFAULT_FULL = Duration.ofMinutes(50);
     static final Duration DEFAULT_PLAN = Duration.ofMinutes(5);
+    /** Per replay graded: 2.5 minutes measured on 8 CPU threads, unmeasured on the GPU. */
+    static final Duration DEFAULT_GRADE_PER_GAME = Duration.ofMinutes(4);
     /** From asking the worker to start until it claims its first job. */
     static final Duration STARTUP = Duration.ofMinutes(3);
     /**
@@ -52,7 +55,7 @@ public class EngineQueueEstimator {
 
     private final SimulationJobRepository jobRepository;
 
-    private enum RunType { QUICK, FULL, PLAN }
+    private enum RunType { QUICK, FULL, PLAN, GRADE }
 
     /** The queue as it is now. */
     public Snapshot snapshot(Instant now) {
@@ -67,13 +70,31 @@ public class EngineQueueEstimator {
         typical.put(RunType.PLAN, typical(jobRepository
                 .findByKindAndStatusAndStartedAtNotNullAndFinishedAtNotNullOrderByFinishedAtDesc(
                         Kind.PLAN, Status.COMPLETE, PageRequest.of(0, SAMPLE)), DEFAULT_PLAN));
+        typical.put(RunType.GRADE, typicalPerGame(jobRepository
+                .findByKindAndStatusAndStartedAtNotNullAndFinishedAtNotNullOrderByFinishedAtDesc(
+                        Kind.GRADE, Status.COMPLETE, PageRequest.of(0, SAMPLE)), DEFAULT_GRADE_PER_GAME));
         boolean recentlyRan = jobRepository.existsByStartedAtNotNullAndFinishedAtAfter(now.minus(STAYS_UP));
         return new Snapshot(unfinished, typical, recentlyRan, now);
     }
 
     static Duration typical(List<RunTime> runs, Duration fallback) {
-        List<Duration> times = runs.stream()
-                .map(run -> Duration.between(run.getStartedAt(), run.getFinishedAt()))
+        return median(runs.stream()
+                .map(run -> Duration.between(run.getStartedAt(), run.getFinishedAt())), fallback);
+    }
+
+    /** As {@link #typical}, for each replay of a grade. */
+    static Duration typicalPerGame(List<RunTime> runs, Duration fallback) {
+        return median(runs.stream()
+                .map(run -> Duration.between(run.getStartedAt(), run.getFinishedAt()).dividedBy(games(run.getGradeGames()))),
+                fallback);
+    }
+
+    private static int games(Integer gradeGames) {
+        return gradeGames == null || gradeGames < 1 ? 1 : gradeGames;
+    }
+
+    private static Duration median(java.util.stream.Stream<Duration> durations, Duration fallback) {
+        List<Duration> times = durations
                 .filter(time -> !time.isNegative())
                 .sorted()
                 .toList();
@@ -102,6 +123,9 @@ public class EngineQueueEstimator {
             }
             remaining = active.stream().map(job -> {
                 Duration time = typical.get(runType(job));
+                if (job.getKind() == Kind.GRADE) {
+                    time = time.multipliedBy(games(job.getGradeGames()));
+                }
                 if (job.getStartedAt() != null) {
                     time = atLeastMin(time.minus(Duration.between(job.getStartedAt(), now)));
                 }
@@ -126,6 +150,9 @@ public class EngineQueueEstimator {
         private static RunType runType(QueuedJob job) {
             if (job.getKind() == Kind.PLAN) {
                 return RunType.PLAN;
+            }
+            if (job.getKind() == Kind.GRADE) {
+                return RunType.GRADE;
             }
             // Jobs from before depths existed are full ones.
             return job.getDepth() == Depth.QUICK ? RunType.QUICK : RunType.FULL;

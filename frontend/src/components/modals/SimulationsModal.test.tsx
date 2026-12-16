@@ -36,7 +36,11 @@ describe("SimulationsModal", () => {
     expect(screen.getByText("Simulated analytics")).toBeTruthy();
     expect(screen.getByText("Matchup Planner")).toBeTruthy();
     expect(screen.getByText("Replay grading")).toBeTruthy();
-    expect(screen.getAllByText("Coming later")).toHaveLength(1);
+    expect(screen.queryByText("Coming later")).toBeNull();
+    expect(screen.getByRole("link", { name: "Open Replays" }).getAttribute("href")).toBe("/team/7/replays");
+    expect(screen.getByRole("link", { name: "Open Match by Match" }).getAttribute("href")).toBe(
+      "/team/7/match-by-match",
+    );
     expect(screen.getByRole("link", { name: "Open Matchup Planner" }).getAttribute("href")).toBe(
       "/team/7/matchup-planner",
     );

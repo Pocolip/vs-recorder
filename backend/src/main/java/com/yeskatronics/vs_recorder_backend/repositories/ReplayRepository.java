@@ -144,4 +144,18 @@ public interface ReplayRepository extends JpaRepository<Replay, Long> {
         Long getWins();
         Long getLosses();
     }
+
+    /**
+     * The team's replays and the match each belongs to, without loading replay rows
+     * (battle logs are large): which replays a match has, and in what order.
+     */
+    @Query("SELECT r.id AS id, m.id AS matchId, r.gameNumber AS gameNumber "
+            + "FROM Replay r LEFT JOIN r.match m WHERE r.team.id = :teamId")
+    List<ReplayPlace> findPlacesByTeamId(@Param("teamId") Long teamId);
+
+    interface ReplayPlace {
+        Long getId();
+        Long getMatchId();
+        Integer getGameNumber();
+    }
 }

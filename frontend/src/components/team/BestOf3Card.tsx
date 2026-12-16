@@ -12,6 +12,8 @@ interface BestOf3CardProps {
   match: Match;
   onUpdateNotes: (matchId: number, notes: string) => Promise<void>;
   onUpdateTags: (matchId: number, tags: string[]) => Promise<void>;
+  /** The set's grade button, when grading is available. */
+  gradeSlot?: React.ReactNode;
 }
 
 interface GameResult {
@@ -106,7 +108,7 @@ function getOpponentTeam(match: Match): string[] {
   return opponentTeam.map((pokemon) => cleanPokemonName(pokemon));
 }
 
-export default function BestOf3Card({ match, onUpdateNotes, onUpdateTags }: BestOf3CardProps) {
+export default function BestOf3Card({ match, onUpdateNotes, onUpdateTags, gradeSlot }: BestOf3CardProps) {
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [isEditingTags, setIsEditingTags] = useState(false);
   const [notesText, setNotesText] = useState(match.notes || "");
@@ -179,6 +181,7 @@ export default function BestOf3Card({ match, onUpdateNotes, onUpdateTags }: Best
           </h3>
         </div>
         <div className="flex items-center justify-center gap-3 text-sm text-gray-500 sm:justify-end dark:text-gray-400">
+          {gradeSlot}
           <div className="flex items-center gap-1">
             <Trophy className="h-4 w-4" />
             <span>{replayCount} games</span>

@@ -7,7 +7,7 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Settings for matchup engine jobs (the "Simulated" analytics).
+ * Settings for matchup engine jobs (the "Simulated" analytics, plans and replay grades).
  *
  * Values come from the environment in production (see docker-compose.prod.yml);
  * the defaults in application.properties keep the feature off.
@@ -25,6 +25,8 @@ import java.util.List;
  * @param globalDailyCap    simulations everyone together may submit per UTC day; 0 for no limit.
  *                          Bounds what a day can cost once the feature is open to everyone.
  * @param globalPlanDailyCap the same for Matchup Planner plans; 0 for no limit
+ * @param gradeDailyCap     replay grades a user may submit per UTC day; a Bo3 set counts as one
+ * @param globalGradeDailyCap the same for everyone together; 0 for no limit
  * @param staleTimeout      a job with no change in status or progress for this long is failed
  */
 @ConfigurationProperties(prefix = "engine")
@@ -39,6 +41,8 @@ public record EngineProperties(
         @DefaultValue("20") int planDailyCap,
         @DefaultValue("0") int globalDailyCap,
         @DefaultValue("0") int globalPlanDailyCap,
+        @DefaultValue("10") int gradeDailyCap,
+        @DefaultValue("0") int globalGradeDailyCap,
         @DefaultValue("PT3H") Duration staleTimeout
 ) {
 

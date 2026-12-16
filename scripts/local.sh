@@ -8,6 +8,7 @@ cd "$ROOT"
 
 FIXTURE="backend/src/test/resources/engine/simulate-result.sample.json"
 PLAN_FIXTURE="backend/src/test/resources/engine/plan-result.sample.json"
+GRADE_FIXTURE="backend/src/test/resources/engine/grade-result.sample.json"
 STEP_SECONDS="${STEP_SECONDS:-15}"
 
 compose() { docker compose "$@"; }
@@ -26,8 +27,8 @@ Usage: scripts/local.sh <command>
   redis [args]      redis-cli in the Redis container (e.g. `redis keys 'vsr:*'`)
   worker [outcome] [jobs]
                     Play the matchup engine's worker for the next job, with the sample result
-                    (simulate or plan, by the job's kind). Outcome: complete (default), fail, or
-                    partial (holds there until Cancel). jobs: how many to play, one after another
+                    (simulate, plan or grade, by the job's kind). Outcome: complete (default), fail,
+                    or partial (holds there until Cancel). jobs: how many to play, one after another
                     as the real worker does (default 1; 0 = until Ctrl-C), e.g. `worker complete 0`
                     for a batch of Matchup Planner plans. Waits for a job if none is queued;
                     honours Cancel. STEP_SECONDS=15 per stage.
@@ -132,7 +133,7 @@ cmd_worker() {
 # Claims the next job and plays it through, as its kind's worker stages do.
 play_one() {
   local outcome="$1"
-  echo "Waiting for a job (press Run simulation, or Simulate on the Matchup Planner)..."
+  echo "Waiting for a job (press Run simulation, Simulate on the Matchup Planner, or Grade on a replay)..."
   JOB="$(redis BLMOVE vsr:jobs vsr:processing:local RIGHT LEFT 0)"
   local id
   id="$(jq -r .job_id <<<"$JOB")"
@@ -141,6 +142,8 @@ play_one() {
 
   if [[ "$KIND" == "plan" ]]; then
     play_plan "$id" "$outcome"
+  elif [[ "$KIND" == "grade" ]]; then
+    play_grade "$id" "$outcome"
   else
     play_simulate "$id" "$outcome"
   fi
@@ -188,6 +191,46 @@ play_plan() {
   step "$id" "Published the compositions; playing the matchup..." || return 0
 
   publish "$id" "$(jq -c --arg id "$id" '.job_id = $id' "$PLAN_FIXTURE")" complete
+}
+
+# A grade: one game at a time, with a set's partial result after each game but the last.
+# The sample has 3 games: game i of the job gets the sample's game i (mod 3), named after
+# the job's replay, and a set's summary keeps only the games sent.
+play_grade() {
+  local id="$1" outcome="$2" n ids complete
+  n="$(jq '.replays | length' <<<"$JOB")"
+  ids="$(jq -c '[.replays[].id]' <<<"$JOB")"
+  complete="$(jq -c --arg id "$id" --argjson n "$n" --argjson ids "$ids" '
+    .job_id = $id
+    | .games = [range(0; $n) as $i | .games[$i % 3] | .replayId = $ids[$i]]
+    | if $n < 2 then del(.set)
+      else .set.leads |= map(select(.game <= $n)) | .set.costliest |= map(select(.game <= $n)) end' \
+    "$GRADE_FIXTURE")"
+
+  redis HSET "vsr:job:$id" status running >/dev/null
+  step "$id" "Grading game 1 of $n..." || return 0
+
+  if [[ "$outcome" == "fail" ]]; then
+    publish "$id" "$(failed_json "$id" no_team_sheet "replay $(jq -r '.[0]' <<<"$ids") has no |showteam| for the opponent")" failed
+    return
+  fi
+
+  local i
+  for ((i = 1; i < n; i++)); do
+    # As the engine does: the progress first, then the partial.
+    redis HSET "vsr:job:$id" progress "games $i/$n" >/dev/null
+    jq -c --argjson i "$i" '.status = "partial" | .games = .games[:$i] | del(.set)' <<<"$complete" \
+      | redis -x SET "vsr:partial:$id" >/dev/null
+    redis HSET "vsr:job:$id" partial 1 >/dev/null
+    if [[ "$outcome" == "partial" ]]; then
+      hold_until_cancel "$id"
+      return
+    fi
+    step "$id" "Published game $i; grading game $((i + 1)) of $n..." || return 0
+  done
+
+  redis HSET "vsr:job:$id" progress "games $n/$n" >/dev/null
+  publish "$id" "$complete" complete
 }
 
 hold_until_cancel() {
