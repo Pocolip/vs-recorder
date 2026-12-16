@@ -47,7 +47,7 @@ public class TeamMember {
 
     @ElementCollection
     @CollectionTable(name = "team_member_calcs", joinColumns = @JoinColumn(name = "team_member_id"))
-    @Column(name = "calc")
+    @Column(name = "calc", columnDefinition = "TEXT")
     private List<String> calcs = new ArrayList<>();
 
     @CreationTimestamp
