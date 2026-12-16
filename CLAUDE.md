@@ -298,6 +298,7 @@ To run the backend on the host instead, start only Redis: `docker compose up -d 
 ## Important Notes
 
 ### Backend
+- **Column changes on prod**: `ddl-auto=update` adds columns but never changes an existing one. A string column created without a type is `varchar(255)`; when an entity field becomes `columnDefinition = "TEXT"`, add it to `config/TextColumnFixer`, which changes it on PostgreSQL at start-up (enum CHECK constraints have `EnumCheckConstraintFixer`).
 - **Database**: H2 is for development only. Production requires PostgreSQL migration (see DATABASE.md migration section)
 - **JWT Secret**: Default secret in `application.properties` MUST be changed for production
 - **CORS**: Configure allowed origins in `config/` before deploying
