@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-15-replay-grading",
+    "date": "2026-12-15",
+    "title": "Replay Grading is available",
+    "message": "You can know grade open teamsheet replays! You'll get turn by turn decision information to help guide your analysis. Also to the few that noticed that simulations were enabled (accidentally), know that the model is still not fully ready for M-D nor was the team pool the latest, that will be coming in the next few days."
+  },
+  {
     "id": "2026-12-07-disable-sims",
     "date": "2026-12-07",
     "title": "Simulations are disabled for now",
