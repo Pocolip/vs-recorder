@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-16-updated-simulation-model",
+    "date": "2026-12-16",
+    "title": "Updated Simulation Model",
+    "message": "We've published a new simulation model for Regulation M-D! It learned by playing over 135 million games against itself, using real tournament teams up to December 13. New M-D simulations will use it."
+  },
+  {
     "id": "2026-12-15-replay-grading",
     "date": "2026-12-15",
     "title": "Replay Grading is available",
