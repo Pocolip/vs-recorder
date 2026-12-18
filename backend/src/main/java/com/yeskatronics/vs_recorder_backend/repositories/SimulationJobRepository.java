@@ -154,8 +154,17 @@ public interface SimulationJobRepository extends JpaRepository<SimulationJob, UU
     @Query("select j.id from SimulationJob j where j.reconcilePending = true")
     List<UUID> findIdsByReconcilePendingTrue();
 
-    /** For the daily caps, which are per kind. */
-    long countByRequestedByAndKindAndCreatedAtAfter(Long requestedBy, Kind kind, Instant since);
+    /**
+     * For a user's own daily cap, which is per kind: their jobs since then, except those
+     * that failed for a reason other than their input (the engine's fault, a timeout, an
+     * unreachable queue). A FAILED job with no error code counts, to be safe.
+     */
+    @Query("select count(j) from SimulationJob j where j.requestedBy = :requestedBy and j.kind = :kind"
+            + " and j.createdAt > :since"
+            + " and (j.status <> :failed or j.errorCode is null or j.errorCode in :inputErrors)")
+    long countChargedToUser(@Param("requestedBy") Long requestedBy, @Param("kind") Kind kind,
+                            @Param("since") Instant since, @Param("failed") Status failed,
+                            @Param("inputErrors") Collection<String> inputErrors);
 
     /** Jobs of a kind submitted by anyone since then: the global daily caps. */
     long countByKindAndCreatedAtAfter(Kind kind, Instant since);

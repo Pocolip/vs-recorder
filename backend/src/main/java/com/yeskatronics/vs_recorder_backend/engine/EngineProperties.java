@@ -27,7 +27,13 @@ import java.util.List;
  * @param globalPlanDailyCap the same for Matchup Planner plans; 0 for no limit
  * @param gradeDailyCap     replay grades a user may submit per UTC day; a Bo3 set counts as one
  * @param globalGradeDailyCap the same for everyone together; 0 for no limit
- * @param staleTimeout      a job with no change in status or progress for this long is failed
+ * @param staleTimeout      a job the worker has claimed that shows no change in status or progress
+ *                          for this long is failed
+ * @param queuedTimeout     a job still waiting for the worker is failed after this long without
+ *                          change. Longer than {@code staleTimeout}: one worker runs jobs one at a
+ *                          time, and its Spot instance can be unavailable for hours, so a long wait
+ *                          isn't a sign the job is stuck. It still ends, so a lost queue message
+ *                          can't keep the worker starting forever.
  */
 @ConfigurationProperties(prefix = "engine")
 public record EngineProperties(
@@ -43,7 +49,8 @@ public record EngineProperties(
         @DefaultValue("0") int globalPlanDailyCap,
         @DefaultValue("10") int gradeDailyCap,
         @DefaultValue("0") int globalGradeDailyCap,
-        @DefaultValue("PT3H") Duration staleTimeout
+        @DefaultValue("PT3H") Duration staleTimeout,
+        @DefaultValue("PT24H") Duration queuedTimeout
 ) {
 
     /** The allowlist is {@code *}: every signed-in user may run jobs on teams they own. */
