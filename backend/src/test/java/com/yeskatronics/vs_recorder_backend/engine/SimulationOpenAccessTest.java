@@ -5,6 +5,7 @@ import com.yeskatronics.vs_recorder_backend.dto.PokepasteDTO;
 import com.yeskatronics.vs_recorder_backend.dto.SimulationDTO;
 import com.yeskatronics.vs_recorder_backend.entities.GamePlan;
 import com.yeskatronics.vs_recorder_backend.entities.GamePlanTeam;
+import com.yeskatronics.vs_recorder_backend.entities.SimulationJob;
 import com.yeskatronics.vs_recorder_backend.entities.SimulationJob.Depth;
 import com.yeskatronics.vs_recorder_backend.entities.Team;
 import com.yeskatronics.vs_recorder_backend.entities.User;
@@ -12,6 +13,7 @@ import com.yeskatronics.vs_recorder_backend.exceptions.RateLimitExceededExceptio
 import com.yeskatronics.vs_recorder_backend.exceptions.TeamAccessDeniedException;
 import com.yeskatronics.vs_recorder_backend.repositories.GamePlanRepository;
 import com.yeskatronics.vs_recorder_backend.repositories.GamePlanTeamRepository;
+import com.yeskatronics.vs_recorder_backend.repositories.SimulationJobRepository;
 import com.yeskatronics.vs_recorder_backend.repositories.TeamRepository;
 import com.yeskatronics.vs_recorder_backend.repositories.UserRepository;
 import com.yeskatronics.vs_recorder_backend.services.PlanSimulationService;
@@ -26,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -54,6 +57,7 @@ class SimulationOpenAccessTest {
     @MockitoBean private PokepasteService pokepasteService;
 
     @Autowired private SimulationService simulationService;
+    @Autowired private SimulationJobRepository jobRepository;
     @Autowired private PlanSimulationService planService;
     @Autowired private UserRepository userRepository;
     @Autowired private TeamRepository teamRepository;
@@ -104,6 +108,21 @@ class SimulationOpenAccessTest {
     }
 
     @Test
+    void theGlobalCapCountsJobsThatFailedOnOurSide() {
+        Team alicesTeam = saveTeam(alice);
+        UUID id = simulationService.submit(alicesTeam.getId(), alice.getId(), alice.getUsername(), Depth.QUICK, false)
+                .getJob().getId();
+        SimulationJob job = jobRepository.findById(id).orElseThrow();
+        job.setStatus(SimulationJob.Status.FAILED);
+        job.setErrorCode("internal");
+        jobRepository.saveAndFlush(job);
+
+        // Alice gets her own run back, but the job may have used the worker: everyone's day counts it
+        Team bobsTeam = saveTeam(bob);
+        assertEquals(1, simulationService.getStatus(bobsTeam.getId(), bob.getId(), bob.getUsername()).getRunsLeftToday());
+    }
+
+    @Test
     void runsLeftIsTheSmallerOfTheUsersAndEveryones() {
         simulationService.submit(saveTeam(alice).getId(), alice.getId(), alice.getUsername(), Depth.QUICK, false);
         // Bob has 3 of his own, but only 1 is left for everyone
@@ -137,11 +156,11 @@ class SimulationOpenAccessTest {
     @Test
     void theWildcardIsTheOnlyWayToOpenItUp() {
         EngineProperties listed = new EngineProperties(true, "redis://x", "vsr", List.of(), "us-east-1",
-                List.of("someone"), 3, 20, 0, 0, 10, 0, Duration.ofHours(3));
+                List.of("someone"), 3, 20, 0, 0, 10, 0, Duration.ofHours(3), Duration.ofHours(24));
         assertFalse(listed.openToAll());
         assertFalse(listed.isAllowed("someone-else"));
         EngineProperties open = new EngineProperties(true, "redis://x", "vsr", List.of(), "us-east-1",
-                List.of(" * "), 3, 20, 0, 0, 10, 0, Duration.ofHours(3));
+                List.of(" * "), 3, 20, 0, 0, 10, 0, Duration.ofHours(3), Duration.ofHours(24));
         assertTrue(open.openToAll());
         assertTrue(open.isAllowed("someone-else"));
         assertFalse(open.isAllowed(" "));

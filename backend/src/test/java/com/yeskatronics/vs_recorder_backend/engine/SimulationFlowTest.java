@@ -320,6 +320,40 @@ class SimulationFlowTest {
         assertNotNull(status.getRunBlockedReason());
     }
 
+    @Test
+    void failuresOnOurSideDontCountTowardTheDailyCap() {
+        assertEquals(2, runsLeft());
+
+        // The engine's fault, a timeout, an unreachable queue: the run is given back
+        failWith("internal");
+        assertEquals(2, runsLeft());
+        UUID timedOut = submit(true).getJob().getId();
+        simulationService.pollJob(timedOut, Instant.now().plus(Duration.ofHours(25)));
+        assertEquals("timeout", job(timedOut).getErrorCode());
+        assertEquals(2, runsLeft());
+        doThrow(new RuntimeException("connection refused")).when(queue).submit(anyString());
+        assertThrows(SimulationUnavailableException.class, () -> submit(true));
+        doNothing().when(queue).submit(anyString());
+        assertEquals(2, runsLeft());
+
+        // A failure caused by the team counts, as does a cancel
+        failWith("invalid_team");
+        assertEquals(1, runsLeft());
+        failWith("cancelled");
+        assertEquals(0, runsLeft());
+        assertThrows(RateLimitExceededException.class, () -> submit(true));
+    }
+
+    private void failWith(String code) {
+        UUID id = submit(true).getJob().getId();
+        finishWith(id, failedJson(id, code, code));
+        assertFalse(job(id).isUnfinished());
+    }
+
+    private int runsLeft() {
+        return simulationService.getStatus(team.getId(), owner.getId(), "sim-owner").getRunsLeftToday();
+    }
+
     // ==================== Poller ====================
 
     @Test
@@ -475,11 +509,43 @@ class SimulationFlowTest {
     }
 
     @Test
+    void aQueuedJobWaitsADayBeforeItTimesOut() {
+        UUID id = submit(false).getJob().getId();
+        Instant start = Instant.now();
+
+        // The worker is unavailable or busy: a queued job never changes while it waits
+        simulationService.pollJob(id, start.plus(Duration.ofHours(23)));
+        assertEquals(Status.QUEUED, job(id).getStatus());
+
+        simulationService.pollJob(id, start.plus(Duration.ofHours(24)).plusSeconds(1));
+        assertEquals(Status.FAILED, job(id).getStatus());
+        assertEquals("timeout", job(id).getErrorCode());
+        assertTrue(job(id).isReconcilePending());
+    }
+
+    @Test
+    void aClaimedJobThatGoesBackToTheQueueWaitsADayAgain() {
+        UUID id = submit(false).getJob().getId();
+        String key = id.toString();
+        Instant start = Instant.now();
+        when(queue.jobState(key)).thenReturn(Map.of("status", "running", "progress", "search 3/10"));
+        simulationService.pollJob(id, start);
+
+        // Its worker was taken away; the next one requeues it
+        when(queue.jobState(key)).thenReturn(Map.of("status", "queued"));
+        simulationService.pollJob(id, start.plus(Duration.ofHours(1)));
+        assertEquals(Status.QUEUED, job(id).getStatus());
+
+        simulationService.pollJob(id, start.plus(Duration.ofHours(20)));
+        assertEquals(Status.QUEUED, job(id).getStatus());
+    }
+
+    @Test
     void aTimedOutJobIsFollowedUntilALateWorkerAcknowledgesIt() {
         UUID id = submit(false).getJob().getId();
         String key = id.toString();
         Instant start = Instant.now();
-        simulationService.pollJob(id, start.plus(Duration.ofHours(4)));
+        simulationService.pollJob(id, start.plus(Duration.ofHours(25)));
         assertTrue(job(id).isReconcilePending());
 
         // Weeks later, still no word: still followed, keys kept, but the worker isn't woken
@@ -505,7 +571,11 @@ class SimulationFlowTest {
         assertEquals(SimulationService.PollOutcome.QUEUE_ERROR, simulationService.pollJob(id, start));
         assertEquals(Status.QUEUED, job(id).getStatus());
 
+        // Still queued as far as we know, so it gets the queued job's day
         simulationService.pollJob(id, start.plus(Duration.ofHours(3)).plusSeconds(1));
+        assertEquals(Status.QUEUED, job(id).getStatus());
+
+        simulationService.pollJob(id, start.plus(Duration.ofHours(24)).plusSeconds(1));
         assertEquals(Status.FAILED, job(id).getStatus());
         assertEquals("timeout", job(id).getErrorCode());
         assertTrue(job(id).isReconcilePending());

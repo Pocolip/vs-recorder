@@ -43,6 +43,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A team's matchup engine simulation: submitting and cancelling jobs, following them
@@ -98,6 +99,14 @@ public class SimulationService {
             "invalid_replay", CANT_BE_GRADED,
             "rebuild_failed", CANT_BE_GRADED
     );
+
+    /**
+     * Failures caused by what the user sent, which count toward their daily cap. Any other
+     * failure (the engine's, a timeout, the queue's) doesn't.
+     */
+    static final Set<String> INPUT_ERRORS = Stream.concat(
+            Stream.of(ERROR_INVALID_TEAM, ERROR_INVALID_OPPONENT), GRADE_ERRORS.keySet().stream())
+            .collect(Collectors.toUnmodifiableSet());
 
     /** How long the worker is still woken for a job being reconciled. */
     static final Duration RECONCILE_WAKE_WINDOW = Duration.ofHours(6);
@@ -424,8 +433,9 @@ public class SimulationService {
         }
         if (changed) {
             job.setLastChangedAt(now);
-        } else if (job.getLastChangedAt().plus(properties.staleTimeout()).isBefore(now)) {
-            log.warn("Simulation job {} made no progress for {}; marking it failed", jobId, properties.staleTimeout());
+        } else if (job.getLastChangedAt().plus(timeoutFor(job)).isBefore(now)) {
+            log.warn("Simulation job {} ({}) made no progress for {}; marking it failed",
+                    jobId, job.getStatus(), timeoutFor(job));
             job.setStatus(Status.FAILED);
             job.setErrorCode(ERROR_TIMEOUT);
             job.setErrorMessage(GENERIC_FAILURE);
@@ -435,6 +445,14 @@ public class SimulationService {
             job.setReconcilePending(true);
         }
         return outcome;
+    }
+
+    /**
+     * A job waiting for the worker gets longer than one it has claimed: a queued job never
+     * changes until the worker reaches it, however long the queue or the worker's outage.
+     */
+    private Duration timeoutFor(SimulationJob job) {
+        return job.getStatus() == Status.QUEUED ? properties.queuedTimeout() : properties.staleTimeout();
     }
 
     /** @return whether the job's status or progress changed (or it finished) */
@@ -903,6 +921,10 @@ public class SimulationService {
      * The user's own daily cap for the kind, and the global one when it's set: what a day
      * can cost once jobs are open to everyone. The global count isn't locked across users,
      * so simultaneous submits can overshoot it by a job or two.
+     *
+     * A user's own cap doesn't count jobs that failed on our side ({@link #INPUT_ERRORS}
+     * aside), so an engine outage doesn't use up their day. The global cap counts every job:
+     * it bounds cost, and a failed job can still have used the worker.
      */
     RunsLeft runsLeft(Long userId, Kind kind) {
         String what = switch (kind) {
@@ -933,9 +955,12 @@ public class SimulationService {
         return new RunsLeft(personal, personalReason);
     }
 
-    /** Jobs of a kind the user submitted today (UTC): each kind has its own daily cap. */
+    /**
+     * Jobs of a kind the user submitted today (UTC) that count toward their cap: each kind
+     * has its own. Jobs that failed on our side don't count.
+     */
     long jobsToday(Long userId, Kind kind) {
-        return jobRepository.countByRequestedByAndKindAndCreatedAtAfter(userId, kind, startOfToday());
+        return jobRepository.countChargedToUser(userId, kind, startOfToday(), Status.FAILED, INPUT_ERRORS);
     }
 
     private long jobsTodayEveryone(Kind kind) {
