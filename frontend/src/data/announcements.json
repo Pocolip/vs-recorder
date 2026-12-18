@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-17-simulation-failures",
+    "date": "2026-12-17",
+    "title": "Simulation Failures",
+    "message": "Sorry about the failed runs since yesterday's model update. The simulation server was still on an older version that couldn't run the new model or grade replays, so many simulations, plans and grades failed, and they used up your daily runs. That's fixed. Some plans also timed out yesterday while waiting for a free GPU. Queued jobs now wait up to a day before they time out, and runs that fail on our end no longer count toward your daily limit."
+  },
+  {
     "id": "2026-12-16-updated-simulation-model",
     "date": "2026-12-16",
     "title": "Updated Simulation Model",
