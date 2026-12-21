@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-20-updated-simulation-model",
+    "date": "2026-12-20",
+    "title": "Updated Simulation Model",
+    "message": "We've published a new simulation model for Regulation M-D! It has now played over 210 million games against itself, using real tournament teams up to December 13. New M-D simulations will use it."
+  },
+  {
     "id": "2026-12-17-simulation-failures",
     "date": "2026-12-17",
     "title": "Simulation Failures",
