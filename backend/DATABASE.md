@@ -209,20 +209,23 @@ User ─(1:N)─> PasswordResetToken
 ```
 
 ## Indexes
+Declared in the entities (`@Table`/`@CollectionTable` `indexes`), so `ddl-auto=update` creates missing ones at start-up. PostgreSQL doesn't index foreign keys by itself: declare one for each column rows are looked up by.
+
 ```sql
 -- teams
 CREATE INDEX idx_teams_user_id ON teams(user_id);
+CREATE INDEX idx_team_showdown_usernames_team_id ON team_showdown_usernames(team_id);
 
 -- replays
 CREATE INDEX idx_replays_team_id ON replays(team_id);
 CREATE INDEX idx_replays_match_id ON replays(match_id);
-CREATE INDEX idx_replays_opponent ON replays(opponent);
-CREATE INDEX idx_replays_result ON replays(result);
-CREATE INDEX idx_replays_date ON replays(date);
 
 -- matches
 CREATE INDEX idx_matches_team_id ON matches(team_id);
-CREATE INDEX idx_matches_opponent ON matches(opponent);
+CREATE INDEX idx_match_tags_match_id ON match_tags(match_id);
+
+-- team_member_calcs
+CREATE INDEX idx_team_member_calcs_team_member_id ON team_member_calcs(team_member_id);
 
 -- game_plans
 CREATE INDEX idx_game_plans_user_id ON game_plans(user_id);

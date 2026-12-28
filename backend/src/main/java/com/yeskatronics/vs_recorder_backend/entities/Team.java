@@ -20,7 +20,9 @@ import java.util.Set;
  * Each team belongs to a user and can have multiple replays and matches.
  */
 @Entity
-@Table(name = "teams")
+@Table(name = "teams", indexes = {
+    @Index(name = "idx_teams_user_id", columnList = "user_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -53,7 +55,8 @@ public class Team {
      * In PostgreSQL, this will use TEXT[] array type.
      */
     @ElementCollection
-    @CollectionTable(name = "team_showdown_usernames", joinColumns = @JoinColumn(name = "team_id"))
+    @CollectionTable(name = "team_showdown_usernames", joinColumns = @JoinColumn(name = "team_id"),
+        indexes = @Index(name = "idx_team_showdown_usernames_team_id", columnList = "team_id"))
     @Column(name = "username")
     private List<String> showdownUsernames = new ArrayList<>();
 
