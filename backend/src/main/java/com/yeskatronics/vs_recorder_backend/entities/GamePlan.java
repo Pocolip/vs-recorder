@@ -20,6 +20,8 @@ import java.util.List;
 @Entity
 @Table(name = "game_plans", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"team_id", "user_id"}, name = "uk_game_plan_team_user")
+}, indexes = {
+        @Index(name = "idx_game_plans_user_id", columnList = "user_id")
 })
 @Data
 @NoArgsConstructor

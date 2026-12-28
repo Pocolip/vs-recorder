@@ -49,3 +49,6 @@ infra/terraform.tfvars
 
 # Tournament-teams fetch cache (persisted in CI via actions/cache)
 scripts/.cache/
+
+# Local admin console (never committed)
+/management/

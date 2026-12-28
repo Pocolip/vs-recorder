@@ -20,6 +20,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "replays", uniqueConstraints = {
     @UniqueConstraint(name = "uk_replay_url_team", columnNames = {"url", "team_id"})
+}, indexes = {
+    @Index(name = "idx_replays_team_id", columnList = "team_id"),
+    @Index(name = "idx_replays_match_id", columnList = "match_id")
 })
 @Data
 @NoArgsConstructor

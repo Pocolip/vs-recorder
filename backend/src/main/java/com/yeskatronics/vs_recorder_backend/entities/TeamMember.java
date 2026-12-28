@@ -46,7 +46,8 @@ public class TeamMember {
     private String notes;
 
     @ElementCollection
-    @CollectionTable(name = "team_member_calcs", joinColumns = @JoinColumn(name = "team_member_id"))
+    @CollectionTable(name = "team_member_calcs", joinColumns = @JoinColumn(name = "team_member_id"),
+        indexes = @Index(name = "idx_team_member_calcs_team_member_id", columnList = "team_member_id"))
     @Column(name = "calc", columnDefinition = "TEXT")
     private List<String> calcs = new ArrayList<>();
 
