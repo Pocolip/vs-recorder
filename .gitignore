@@ -52,3 +52,6 @@ scripts/.cache/
 
 # Local admin console (never committed)
 /management/
+
+# Codex local config
+/.codex/
