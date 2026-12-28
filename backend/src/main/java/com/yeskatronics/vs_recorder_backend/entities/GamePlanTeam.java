@@ -18,7 +18,9 @@ import java.util.List;
  * Contains the opponent's Pokepaste and planned team compositions.
  */
 @Entity
-@Table(name = "game_plan_teams")
+@Table(name = "game_plan_teams", indexes = {
+    @Index(name = "idx_game_plan_teams_game_plan_id", columnList = "game_plan_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

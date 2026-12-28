@@ -17,7 +17,9 @@ import java.util.List;
  * Each match belongs to a team and can have multiple replays associated with it.
  */
 @Entity
-@Table(name = "matches")
+@Table(name = "matches", indexes = {
+    @Index(name = "idx_matches_team_id", columnList = "team_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -44,7 +46,8 @@ public class Match {
      * In PostgreSQL, this will use TEXT[] array type.
      */
     @ElementCollection
-    @CollectionTable(name = "match_tags", joinColumns = @JoinColumn(name = "match_id"))
+    @CollectionTable(name = "match_tags", joinColumns = @JoinColumn(name = "match_id"),
+        indexes = @Index(name = "idx_match_tags_match_id", columnList = "match_id"))
     @Column(name = "tag")
     private List<String> tags = new ArrayList<>();
 
